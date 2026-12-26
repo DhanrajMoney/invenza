@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice Details — INV-000125 — Invenza</title>
+  <meta name="description" content="Detailed printable invoice view with itemized pricing, tax breakdowns, and payment confirmation.">
+  <link rel="stylesheet" href="../assets/css/app.css">
+  <link rel="stylesheet" href="../assets/css/tailwind.css">
+  <style>
+    /* Print styles - cannot be converted to Tailwind utility classes */
+    @media print {
+      #sidebar, #app-header, .page-header, footer, #toast-container, .no-print {
+        display: none !important;
+      }
+      #main-wrapper {
+        margin-left: 0 !important;
+        padding: 0 !important;
+      }
+      .printable-card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        background: white !important;
+        color: black !important;
+      }
+    }
+  </style>
+<script>try{if(localStorage.getItem('sf_theme')==="dark"){document.documentElement.classList.add("dark")}else{document.documentElement.classList.remove("dark")}}catch(e){}</script>
+</head>
+<body>
+  <div id="sidebar-container"></div>
+  <div id="main-wrapper">
+    <div id="header-container"></div>
+    <main class="flex-1 p-6">
+
+      <!-- Page Header with Actions -->
+      <div class="page-header no-print">
+        <div>
+          <div class="breadcrumb">
+            <a href="../dashboard.html">Home</a>
+            <span class="sep">/</span>
+            <a href="invoices.html">Invoices</a>
+            <span class="sep">/</span>
+            <span id="inv-crumb-no" class="current">INV-000125</span>
+          </div>
+          <div class="flex items-center gap-3 mt-1">
+            <h1 id="inv-page-title" class="page-title mb-0">Invoice INV-000125</h1>
+            <span id="inv-header-badge" class="badge badge-success">PAID</span>
+          </div>
+        </div>
+        <div class="flex gap-2.5 flex-wrap">
+          <a href="invoices.html" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            Back
+          </a>
+          <button class="btn btn-secondary" onclick="window.print()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print
+          </button>
+          <button class="btn btn-secondary" onclick="downloadInvoicePdf()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            PDF
+          </button>
+          <button id="inv-send-btn" class="btn btn-primary" onclick="sendInvoiceNotice()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            Send to Customer
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Invoice Document -->
+      <div class="card printable-card max-w-4xl mx-auto p-10 relative">
+        
+        <!-- Paid Stamp Banner -->
+        <div id="inv-stamp" class="absolute top-[30px] right-[40px] border-[3px] border-[#16A34A] text-[#16A34A] font-black text-xl px-[18px] py-1 rounded-lg rotate-[8deg] tracking-[2px] uppercase opacity-[0.85]">
+          PAID
+        </div>
+
+        <!-- Invoice Header -->
+        <div class="flex justify-between items-start flex-wrap gap-5 mb-9 pb-6 border-b border-[var(--border)]">
+          <div class="flex items-center gap-3">
+            <div class="w-[44px] h-[44px] rounded-xl bg-gradient-to-br from-[#22B573] to-[#16A34A] flex items-center justify-center shadow-[0_2px_8px_rgba(34,181,115,0.3)]">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="white" fill-opacity="0.2"/>
+                <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M12 22V12" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M3 7l9 5 9-5" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+                <circle cx="12" cy="12" r="2.5" fill="white" stroke="white" stroke-width="0.5"/>
+              </svg>
+            </div>
+            <div class="border-l border-[var(--border)] pl-3">
+              <div class="text-[22px] font-bold text-[var(--text)] leading-[1.1] tracking-[-0.3px]">Invenza</div>
+              <div class="text-[10px] text-[var(--primary)] font-semibold tracking-[0.8px] uppercase mt-[2px]">Inventory Management</div>
+            </div>
+          </div>
+
+          <div class="text-right">
+            <div id="inv-company-name" class="text-sm font-bold text-[var(--text)]">Invenza Inc.</div>
+            <div id="inv-company-address" class="text-xs text-[var(--muted)] mt-[2px]">100 Tech Park Avenue, Suite 400</div>
+            <div id="inv-company-contact" class="text-xs text-[var(--muted)]">contact@invenza.io | +1 (555) 019-2834</div>
+            <div id="inv-company-tax" class="text-xs text-[var(--muted)]">Tax ID: US-994820184</div>
+          </div>
+        </div>
+
+        <!-- Bill To & Invoice Info Columns -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          <div>
+            <div class="text-[11px] font-bold text-[var(--muted)] uppercase tracking-[0.6px] mb-2">Billed To:</div>
+            <div id="inv-customer-name" class="text-[15px] font-bold text-[var(--text)]">John Smith</div>
+            <div id="inv-customer-sub" class="text-[13px] text-[var(--muted)] mt-[2px]">Registered Customer</div>
+          </div>
+
+          <div class="bg-[var(--background)] p-[18px] rounded-xl flex flex-col gap-2">
+            <div class="flex justify-between text-[13px]">
+              <span class="text-[var(--muted)]">Invoice Number:</span>
+              <span id="inv-number" class="font-bold font-mono text-[var(--text)]">INV-000125</span>
+            </div>
+            <div class="flex justify-between text-[13px]">
+              <span class="text-[var(--muted)]">Issue Date:</span>
+              <span id="inv-date" class="font-semibold text-[var(--text)]">August 24, 2026</span>
+            </div>
+            <div class="flex justify-between text-[13px]">
+              <span class="text-[var(--muted)]">Status:</span>
+              <span id="inv-status-text" class="font-semibold text-[var(--text)]">Paid</span>
+            </div>
+            <div class="flex justify-between text-[13px]">
+              <span class="text-[var(--muted)]">Payment Method:</span>
+              <span id="inv-payment-method" class="font-semibold text-[var(--text)]">Cash</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Line Items Table -->
+        <div class="overflow-x-auto mb-6">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="w-[50px]">#</th>
+                <th>Item &amp; Description</th>
+                <th>SKU</th>
+                <th class="text-right">Unit Price</th>
+                <th class="text-center">Qty</th>
+                <th class="text-right">Tax (10%)</th>
+                <th class="text-right">Total Amount</th>
+              </tr>
+            </thead>
+            <tbody id="inv-items-tbody">
+              <tr>
+                <td class="text-xs text-[var(--muted)]">1</td>
+                <td>
+                  <div class="font-semibold text-[var(--text)]">Wireless Mouse Pro</div>
+                  <div class="text-[11px] text-[var(--muted)]">Ergonomic 2.4GHz USB-C rechargeable optical mouse</div>
+                </td>
+                <td class="font-mono text-xs text-[var(--muted)]">WM-001</td>
+                <td class="text-right text-[13px]">$29.99</td>
+                <td class="text-center font-semibold">10</td>
+                <td class="text-right text-[13px] text-[var(--muted)]">$29.99</td>
+                <td class="text-right font-bold text-[var(--text)]">$329.89</td>
+              </tr>
+              <tr>
+                <td class="text-xs text-[var(--muted)]">2</td>
+                <td>
+                  <div class="font-semibold text-[var(--text)]">Mechanical Keyboard</div>
+                  <div class="text-[11px] text-[var(--muted)]">RGB Backlit Linear Red switches with detachable braided cord</div>
+                </td>
+                <td class="font-mono text-xs text-[var(--muted)]">MK-002</td>
+                <td class="text-right text-[13px]">$89.99</td>
+                <td class="text-center font-semibold">4</td>
+                <td class="text-right text-[13px] text-[var(--muted)]">$36.00</td>
+                <td class="text-right font-bold text-[var(--text)]">$395.96</td>
+              </tr>
+              <tr>
+                <td class="text-xs text-[var(--muted)]">3</td>
+                <td>
+                  <div class="font-semibold text-[var(--text)]">USB-C Hub (7-in-1)</div>
+                  <div class="text-[11px] text-[var(--muted)]">4K HDMI, 100W Power Delivery, SD/TF card reader</div>
+                </td>
+                <td class="font-mono text-xs text-[var(--muted)]">UH-003</td>
+                <td class="text-right text-[13px]">$49.99</td>
+                <td class="text-center font-semibold">2</td>
+                <td class="text-right text-[13px] text-[var(--muted)]">$10.00</td>
+                <td class="text-right font-bold text-[var(--text)]">$109.98</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Totals & Payment Breakdown -->
+        <div class="flex justify-end mb-8">
+          <div class="w-[320px] flex flex-col gap-[10px]">
+            <div class="flex justify-between text-[13px]">
+              <span class="text-[var(--muted)]">Subtotal:</span>
+              <span id="inv-subtotal" class="font-semibold text-[var(--text)]">$768.15</span>
+            </div>
+            <div class="flex justify-between text-[13px]">
+              <span class="text-[var(--muted)]">Discount:</span>
+              <span id="inv-discount" class="text-[var(--muted)]">$0.00</span>
+            </div>
+            <div class="flex justify-between text-[13px]">
+              <span class="text-[var(--muted)]">Tax:</span>
+              <span id="inv-tax" class="font-semibold text-[var(--text)]">$76.85</span>
+            </div>
+            <div class="flex justify-between text-lg font-extrabold border-t-2 border-[var(--border)] pt-[10px] mt-1">
+              <span class="text-[var(--text)]">Grand Total:</span>
+              <span id="inv-total" class="text-[var(--primary)]">$845.00</span>
+            </div>
+            <div class="flex justify-between text-[13px] text-[var(--primary)] font-semibold bg-[var(--primary-light)] py-2 px-3 rounded-lg mt-1.5">
+              <span>Amount Paid:</span>
+              <span id="inv-paid">$845.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer / Bank info -->
+        <div class="border-t border-[var(--border)] pt-5 flex justify-between items-end flex-wrap gap-5">
+          <div class="max-w-[400px]">
+            <div class="text-xs font-bold text-[var(--text)] mb-1">Payment Terms &amp; Instructions</div>
+            <div class="text-[11px] text-[var(--muted)] leading-relaxed">
+              Payment is due within 14 days of invoice issuance. For electronic wire transfers, please reference INV-000125 in the memo line.<br>
+              Bank: Silicon Valley Commerce Bank &bull; Routing: 121000358 &bull; Account: 9948-2849-01
+            </div>
+          </div>
+          <div class="text-center">
+            <div class="text-lg font-['Courier_New',monospace] text-[var(--muted)] tracking-[2px] mb-1">J. Smith</div>
+            <div class="border-t border-[var(--muted)] w-[140px] mx-auto mb-1"></div>
+            <div class="text-[11px] text-[var(--muted)]">Authorized Signature</div>
+          </div>
+        </div>
+
+      </div>
+
+    </main>
+    <footer class="py-5 px-6 border-t border-[var(--border)] flex items-center justify-between flex-wrap gap-2 mt-auto">
+      <div class="text-xs text-[var(--muted)]">Copyright © 2026 Invenza All rights reserved.</div>
+    </footer>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[200] flex flex-col gap-2.5"></div>
+  <script>window.BASE_PATH = '../'; window.CURRENT_PAGE = 'invoices';</script>
+  <script src="../node_modules/jspdf/dist/jspdf.umd.min.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>
+    function downloadInvoicePdf() {
+      const JsPDF = window.jspdf && window.jspdf.jsPDF;
+      if (!JsPDF) {
+        Toast.error('The PDF generator could not be loaded. Please refresh and try again.', 'Download Failed');
+        return;
+      }
+
+      const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 18;
+      const right = pageWidth - margin;
+      const value = (id) => document.getElementById(id)?.textContent.trim() || '';
+      const invoiceNo = value('inv-number') || 'Invoice';
+      let y = 20;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(22);
+      doc.setTextColor(34, 181, 115);
+      doc.text('Invenza', margin, y);
+      doc.setFontSize(17);
+      doc.setTextColor(23, 33, 43);
+      doc.text('INVOICE', right, y, { align: 'right' });
+
+      y += 8;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(100, 110, 120);
+      doc.text(value('inv-company-name'), margin, y);
+      doc.text(value('inv-company-contact'), margin, y + 5);
+      doc.text(value('inv-company-address'), margin, y + 10);
+      doc.text(value('inv-company-tax'), right, y, { align: 'right' });
+      y += 19;
+
+      doc.setDrawColor(220, 225, 230);
+      doc.line(margin, y, right, y);
+      y += 9;
+      doc.setFontSize(9);
+      doc.setTextColor(110, 120, 130);
+      doc.text('BILLED TO', margin, y);
+      doc.text('INVOICE DETAILS', 112, y);
+      y += 6;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(23, 33, 43);
+      doc.text(value('inv-customer-name'), margin, y);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text(`Invoice: ${invoiceNo}`, 112, y);
+      doc.text(`Date: ${value('inv-date')}`, 112, y + 5);
+      doc.text(`Status: ${value('inv-status-text')}`, 112, y + 10);
+      doc.text(`Payment: ${value('inv-payment-method')}`, 112, y + 15);
+      y += 25;
+
+      const drawItemsHeader = () => {
+        doc.setFillColor(246, 248, 250);
+        doc.rect(margin, y - 5, right - margin, 9, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(80, 90, 100);
+        doc.text('#', margin + 2, y);
+        doc.text('ITEM', margin + 12, y);
+        doc.text('SKU', 98, y);
+        doc.text('UNIT', 128, y, { align: 'right' });
+        doc.text('QTY', 145, y, { align: 'right' });
+        doc.text('TAX', 164, y, { align: 'right' });
+        doc.text('TOTAL', right - 2, y, { align: 'right' });
+        y += 7;
+      };
+
+      drawItemsHeader();
+      const rows = Array.from(document.querySelectorAll('#inv-items-tbody tr'));
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(45, 55, 65);
+      rows.forEach((row) => {
+        const cells = row.querySelectorAll('td');
+        if (cells.length < 7) return;
+        const description = doc.splitTextToSize(cells[1].innerText.trim().replace(/\s+/g, ' '), 62);
+        const rowHeight = Math.max(8, description.length * 4);
+        if (y + rowHeight > 265) {
+          doc.addPage();
+          y = 20;
+          drawItemsHeader();
+        }
+
+        doc.text(cells[0].textContent.trim(), margin + 2, y);
+        doc.text(description, margin + 12, y);
+        doc.text(cells[2].textContent.trim(), 98, y);
+        doc.text(cells[3].textContent.trim(), 128, y, { align: 'right' });
+        doc.text(cells[4].textContent.trim(), 145, y, { align: 'right' });
+        doc.text(cells[5].textContent.trim(), 164, y, { align: 'right' });
+        doc.setFont('helvetica', 'bold');
+        doc.text(cells[6].textContent.trim(), right - 2, y, { align: 'right' });
+        doc.setFont('helvetica', 'normal');
+        y += rowHeight;
+        doc.setDrawColor(235, 238, 241);
+        doc.line(margin, y - 2, right, y - 2);
+      });
+
+      if (y + 35 > 275) {
+        doc.addPage();
+        y = 20;
+      }
+      y += 5;
+      doc.setFontSize(9);
+      doc.setTextColor(100, 110, 120);
+      [
+        ['Subtotal', value('inv-subtotal')],
+        ['Discount', value('inv-discount')],
+        ['Tax', value('inv-tax')],
+      ].forEach(([label, amount]) => {
+        doc.text(`${label}:`, right - 55, y);
+        doc.text(amount, right, y, { align: 'right' });
+        y += 6;
+      });
+      doc.setDrawColor(220, 225, 230);
+      doc.line(right - 58, y - 2, right, y - 2);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(34, 181, 115);
+      doc.text('Grand Total:', right - 55, y + 5);
+      doc.text(value('inv-total'), right, y + 5, { align: 'right' });
+      y += 13;
+      doc.setFontSize(9);
+      doc.setTextColor(45, 55, 65);
+      doc.text('Amount Paid:', right - 55, y);
+      doc.text(value('inv-paid'), right, y, { align: 'right' });
+
+      const fileName = `${invoiceNo.replace(/[<>:"/\\|?*\x00-\x1F]/g, '-')}.pdf`;
+      doc.save(fileName);
+      Toast.success(`${invoiceNo} downloaded.`, 'PDF Downloaded');
+    }
+
+    async function loadInvoiceDetails() {
+      if (!window.InvenzaAPI) return;
+      try {
+        // Load store settings for header
+        const settingsRes = await InvenzaAPI.getSettings().catch(() => null);
+        if (settingsRes && settingsRes.success && settingsRes.data) {
+          const st = settingsRes.data;
+          document.getElementById('inv-company-name').textContent = st.company_name || 'Invenza Inc.';
+          document.getElementById('inv-company-address').textContent = st.address || '';
+          document.getElementById('inv-company-contact').textContent = `${st.email || ''} | ${st.phone || ''}`;
+          document.getElementById('inv-company-tax').textContent = `Tax ID: ${st.tax_number || 'N/A'}`;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        let saleId = params.get('id');
+        if (!saleId) {
+          const listRes = await InvenzaAPI.getSales();
+          if (listRes && listRes.success && listRes.data.length > 0) {
+            saleId = listRes.data[0].id;
+          }
+        }
+        if (!saleId) return;
+
+        const res = await InvenzaAPI.getSale(saleId);
+        if (res && res.success && res.data) {
+          const s = res.data;
+          document.title = `Invoice Details — ${s.invoice_no} — Invenza`;
+          const crumbEl = document.getElementById('inv-crumb-no');
+          const titleEl = document.getElementById('inv-page-title');
+          const headerBadge = document.getElementById('inv-header-badge');
+          if (crumbEl) crumbEl.textContent = s.invoice_no;
+          if (titleEl) titleEl.textContent = `Invoice ${s.invoice_no}`;
+          if (headerBadge) {
+            headerBadge.textContent = (s.status || 'PAID').toUpperCase();
+            headerBadge.className = `badge ${s.status === 'Paid' ? 'badge-success' : s.status === 'Pending' ? 'badge-warning' : 'badge-info'}`;
+          }
+
+          document.getElementById('inv-number').textContent = s.invoice_no;
+          document.getElementById('inv-customer-name').textContent = s.customer_name || 'Walk-in Customer';
+          document.getElementById('inv-date').textContent = s.created_at ? new Date(s.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '—';
+          document.getElementById('inv-status-text').textContent = s.status || 'Paid';
+          document.getElementById('inv-payment-method').textContent = s.payment_method || 'Cash';
+
+          const stamp = document.getElementById('inv-stamp');
+          if (stamp) {
+            stamp.textContent = (s.status || 'PAID').toUpperCase();
+            if (s.status !== 'Paid') {
+              stamp.style.borderColor = '#F59E0B';
+              stamp.style.color = '#F59E0B';
+            }
+          }
+
+          const tbody = document.getElementById('inv-items-tbody');
+          if (tbody && Array.isArray(s.items) && s.items.length > 0) {
+            tbody.innerHTML = s.items.map((item, idx) => `
+              <tr>
+                <td class="text-xs text-[var(--muted)]">${idx + 1}</td>
+                <td><div class="font-semibold text-[var(--text)]">${item.product_name}</div></td>
+                <td class="font-mono text-xs text-[var(--muted)]">${item.sku || '—'}</td>
+                <td class="text-right text-[13px]">$${Number(item.unit_price).toFixed(2)}</td>
+                <td class="text-center font-semibold">${item.quantity}</td>
+                <td class="text-right text-[13px] text-[var(--muted)]">$0.00</td>
+                <td class="text-right font-bold text-[var(--text)]">$${Number(item.total_price).toFixed(2)}</td>
+              </tr>
+            `).join('');
+          }
+
+          document.getElementById('inv-subtotal').textContent = `$${Number(s.subtotal).toFixed(2)}`;
+          document.getElementById('inv-discount').textContent = `$${Number(s.discount).toFixed(2)}`;
+          document.getElementById('inv-tax').textContent = `$${Number(s.tax).toFixed(2)}`;
+          document.getElementById('inv-total').textContent = `$${Number(s.total).toFixed(2)}`;
+          document.getElementById('inv-paid').textContent = s.status === 'Paid' ? `$${Number(s.total).toFixed(2)}` : '$0.00';
+        }
+      } catch (err) {
+        console.log('Using default invoice preview:', err.message);
+      }
+    }
+
+    function sendInvoiceNotice() {
+      const cust = document.getElementById('inv-customer-name')?.textContent || 'Customer';
+      const invNo = document.getElementById('inv-number')?.textContent || 'Invoice';
+      Toast.success(`${invNo} queued for ${cust}!`, 'Email Sent');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(loadInvoiceDetails, 150);
+    });
+  </script>
+</body>
+</html>

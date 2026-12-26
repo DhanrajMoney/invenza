@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Purchases — Invenza</title>
+  <meta name="description" content="Manage vendor purchase orders, costs, and received inventory.">
+  <link rel="stylesheet" href="../assets/css/app.css">
+  <link rel="stylesheet" href="../assets/css/tailwind.css">
+<script>try{if(localStorage.getItem('sf_theme')==="dark"){document.documentElement.classList.add("dark")}else{document.documentElement.classList.remove("dark")}}catch(e){}</script>
+</head>
+<body>
+  <div id="sidebar-container"></div>
+  <div id="main-wrapper">
+    <div id="header-container"></div>
+    <main class="flex-1 p-4 md:p-6">
+
+      <!-- Page Header -->
+      <div class="page-header">
+        <div>
+          <div class="breadcrumb">
+            <a href="../dashboard.html">Home</a>
+            <span class="sep">/</span>
+            <span class="current">Purchases</span>
+          </div>
+          <h1 class="page-title">Purchases</h1>
+          <p class="page-subtitle">Track supplier purchase orders, stock inbound, and payments.</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-secondary" aria-label="Export purchases report" onclick="exportTableCSV('invenza-purchases.csv')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Export
+          </button>
+          <a href="add-purchase.html" class="btn btn-primary" aria-label="Add new purchase">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Purchase
+          </a>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <section aria-label="Purchases statistics">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+          <div class="stat-card">
+            <div class="stat-card-icon icon-bg-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+            </div>
+            <div class="stat-card-body">
+              <div class="stat-label">Total Orders</div>
+              <div id="po-stat-orders" class="stat-value">45</div>
+              <div class="stat-sub-label">Live database count</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon icon-bg-info">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+            </div>
+            <div class="stat-card-body">
+              <div class="stat-label">Total Spend</div>
+              <div id="po-stat-spend" class="stat-value">$28,450.00</div>
+              <div class="stat-sub-label">Gross procurement</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon icon-bg-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div class="stat-card-body">
+              <div class="stat-label">Received</div>
+              <div id="po-stat-received" class="stat-value text-[var(--primary)]">$24,100.00</div>
+              <div class="stat-sub-label">Stock added</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon icon-bg-warning">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div class="stat-card-body">
+              <div class="stat-label">Pending / Ordered</div>
+              <div id="po-stat-pending" class="stat-value text-[var(--warning)]">$4,350.00</div>
+              <div class="stat-sub-label">Awaiting delivery</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar mb-5">
+        <div class="search-box flex-1 min-w-[200px]">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="purchases-search" class="form-input h-[38px] text-[13px]" placeholder="Search PO # or supplier..." oninput="filterPurchases()">
+        </div>
+        <select id="po-filter-supplier" class="form-input form-select h-[38px] text-[13px] min-w-[140px]" aria-label="Filter by supplier" onchange="filterPurchases()">
+          <option value="">All Suppliers</option>
+        </select>
+        <select id="po-filter-status" class="form-input form-select h-[38px] text-[13px] min-w-[140px]" aria-label="Filter by order status" onchange="filterPurchases()">
+          <option value="">Order Status</option>
+          <option>Received</option>
+          <option>Ordered</option>
+          <option>Pending</option>
+        </select>
+        <select class="form-input form-select h-[38px] text-[13px] min-w-[140px]" aria-label="Filter by payment status">
+          <option value="">Payment Status</option>
+          <option>Paid</option>
+          <option>Partial</option>
+          <option>Unpaid</option>
+        </select>
+      </div>
+
+      <!-- Purchases Table -->
+      <section aria-label="Purchase orders table">
+        <div class="card p-0 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="data-table">
+              <caption class="sr-only">Purchase orders list showing PO reference, supplier, dates, warehouse, amounts, and status</caption>
+              <thead>
+                <tr>
+                  <th class="w-[40px]"><input type="checkbox" aria-label="Select all rows" class="w-4 h-4 accent-[var(--primary)] cursor-pointer"></th>
+                  <th>PO Reference</th>
+                  <th>Supplier</th>
+                  <th>Date</th>
+                  <th>Warehouse</th>
+                  <th>Grand Total</th>
+                  <th>Paid</th>
+                  <th>Balance</th>
+                  <th>Status</th>
+                  <th>Payment</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="purchases-table-body">
+                <tr>
+                  <td><input type="checkbox" aria-label="Select row" class="w-4 h-4 accent-[var(--primary)] cursor-pointer"></td>
+                  <td class="font-mono font-bold text-[var(--primary)]">PO-00048</td>
+                  <td>
+                    <div class="font-semibold text-[var(--text)]">Apex Electronics Ltd</div>
+                    <div class="text-[11px] text-[var(--muted)]">contact@apexelectronics.com</div>
+                  </td>
+                  <td class="text-xs text-[var(--muted)]">Aug 20, 2026</td>
+                  <td class="text-[13px] text-[var(--text)]">Main Warehouse</td>
+                  <td class="text-[13px] font-bold text-[var(--text)]">$2,450.00</td>
+                  <td class="text-[13px] text-[var(--primary)] font-semibold">$2,450.00</td>
+                  <td class="text-[13px] text-[var(--muted)]">$0.00</td>
+                  <td><span class="badge badge-success">Received</span></td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td>
+                    <div class="action-dropdown-wrapper relative">
+                      <button class="btn btn-ghost btn-icon action-btn p-1.5" aria-label="More actions">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                      </button>
+                      <div class="dropdown-menu action-dropdown-menu right-0 min-w-[140px]" style="display:none;">
+                        <a href="#" class="dropdown-item" onclick="Toast.info('Viewing PO-00048','Purchase')">View Details</a>
+                        <a href="add-purchase.html" class="dropdown-item">Edit Purchase</a>
+                        <a href="#" class="dropdown-item" onclick="PDFExport.exportPurchaseOrder(this); return false;">Download PDF</a>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input type="checkbox" aria-label="Select row" class="w-4 h-4 accent-[var(--primary)] cursor-pointer"></td>
+                  <td class="font-mono font-bold text-[var(--primary)]">PO-00047</td>
+                  <td>
+                    <div class="font-semibold text-[var(--text)]">Zenith Office Ware</div>
+                    <div class="text-[11px] text-[var(--muted)]">sales@zenithoffice.com</div>
+                  </td>
+                  <td class="text-xs text-[var(--muted)]">Aug 18, 2026</td>
+                  <td class="text-[13px] text-[var(--text)]">Warehouse B</td>
+                  <td class="text-[13px] font-bold text-[var(--text)]">$1,800.00</td>
+                  <td class="text-[13px] text-[var(--primary)] font-semibold">$1,000.00</td>
+                  <td class="text-[13px] font-semibold text-[var(--danger)]">$800.00</td>
+                  <td><span class="badge badge-warning">Ordered</span></td>
+                  <td><span class="badge badge-warning">Partial</span></td>
+                  <td>
+                    <div class="action-dropdown-wrapper relative">
+                      <button class="btn btn-ghost btn-icon action-btn p-1.5" aria-label="More actions">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                      </button>
+                      <div class="dropdown-menu action-dropdown-menu right-0 min-w-[140px]" style="display:none;">
+                        <a href="#" class="dropdown-item">View Details</a>
+                        <a href="add-purchase.html" class="dropdown-item">Edit Purchase</a>
+                        <a href="#" class="dropdown-item" onclick="PDFExport.exportPurchaseOrder(this); return false;">Download PDF</a>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input type="checkbox" aria-label="Select row" class="w-4 h-4 accent-[var(--primary)] cursor-pointer"></td>
+                  <td class="font-mono font-bold text-[var(--primary)]">PO-00046</td>
+                  <td>
+                    <div class="font-semibold text-[var(--text)]">Global Supplies Co</div>
+                    <div class="text-[11px] text-[var(--muted)]">info@globalsupplies.com</div>
+                  </td>
+                  <td class="text-xs text-[var(--muted)]">Aug 14, 2026</td>
+                  <td class="text-[13px] text-[var(--text)]">Main Warehouse</td>
+                  <td class="text-[13px] font-bold text-[var(--text)]">$3,550.00</td>
+                  <td class="text-[13px] text-[var(--muted)]">$0.00</td>
+                  <td class="text-[13px] font-semibold text-[var(--danger)]">$3,550.00</td>
+                  <td><span class="badge badge-info">Pending</span></td>
+                  <td><span class="badge badge-danger">Unpaid</span></td>
+                  <td>
+                    <div class="action-dropdown-wrapper relative">
+                      <button class="btn btn-ghost btn-icon action-btn p-1.5" aria-label="More actions">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                      </button>
+                      <div class="dropdown-menu action-dropdown-menu right-0 min-w-[140px]" style="display:none;">
+                        <a href="#" class="dropdown-item">View Details</a>
+                        <a href="add-purchase.html" class="dropdown-item">Edit Purchase</a>
+                        <a href="#" class="dropdown-item" onclick="PDFExport.exportPurchaseOrder(this); return false;">Download PDF</a>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><input type="checkbox" aria-label="Select row" class="w-4 h-4 accent-[var(--primary)] cursor-pointer"></td>
+                  <td class="font-mono font-bold text-[var(--primary)]">PO-00045</td>
+                  <td>
+                    <div class="font-semibold text-[var(--text)]">Apex Electronics Ltd</div>
+                    <div class="text-[11px] text-[var(--muted)]">contact@apexelectronics.com</div>
+                  </td>
+                  <td class="text-xs text-[var(--muted)]">Aug 10, 2026</td>
+                  <td class="text-[13px] text-[var(--text)]">Main Warehouse</td>
+                  <td class="text-[13px] font-bold text-[var(--text)]">$5,120.00</td>
+                  <td class="text-[13px] text-[var(--primary)] font-semibold">$5,120.00</td>
+                  <td class="text-[13px] text-[var(--muted)]">$0.00</td>
+                  <td><span class="badge badge-success">Received</span></td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td>
+                    <div class="action-dropdown-wrapper relative">
+                      <button class="btn btn-ghost btn-icon action-btn p-1.5" aria-label="More actions">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                      </button>
+                      <div class="dropdown-menu action-dropdown-menu right-0 min-w-[140px]" style="display:none;">
+                        <a href="#" class="dropdown-item">View Details</a>
+                        <a href="add-purchase.html" class="dropdown-item">Edit Purchase</a>
+                        <a href="#" class="dropdown-item" onclick="PDFExport.exportPurchaseOrder(this); return false;">Download PDF</a>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer mt-[20px] pl-[15px] pb-[20px]">
+            <div class="table-footer-info">Showing 4 of 45 purchase orders</div>
+            <div class="table-footer-actions">
+              <div class="pagination">
+                <button class="page-btn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                <button class="page-btn active">1</button>
+                <button class="page-btn">2</button>
+                <button class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+    <footer class="app-footer">
+      <div class="app-footer-text">Copyright © 2026 Invenza All rights reserved.</div>
+    </footer>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[200] flex flex-col gap-2.5"></div>
+  <script>window.BASE_PATH = '../'; window.CURRENT_PAGE = 'purchases';</script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../node_modules/jspdf/dist/jspdf.umd.min.js"></script>
+  <script src="../assets/js/pdf-export.js"></script>
+  <script>
+    let allPurchases = [];
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function renderPurchasesTable(list) {
+      const tbody = document.getElementById('purchases-table-body');
+      const footerInfo = document.querySelector('.table-footer-info');
+      if (!tbody) return;
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="11" class="text-center text-sm text-[var(--muted)] py-8">No matching purchase orders found.</td></tr>';
+        if (footerInfo) footerInfo.textContent = 'Showing 0 purchase orders';
+        return;
+      }
+      tbody.innerHTML = list.map(p => {
+        const statusClass = p.status === 'Received' ? 'badge-success' : p.status === 'Ordered' ? 'badge-warning' : 'badge-info';
+        const dateStr = p.date ? new Date(p.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+        const total = Number(p.total || 0);
+        const receiveBtn = p.status !== 'Received'
+          ? `<button class="btn btn-primary btn-sm" onclick="markPOReceived(${p.id}, '${p.po_number}')">Mark Received</button>`
+          : '';
+        const poNumber = escapeHtml(p.po_number);
+        const supplierName = escapeHtml(p.supplier_name || 'General Supplier');
+        return `
+          <tr>
+            <td><input type="checkbox" aria-label="Select row" class="w-4 h-4 accent-[var(--primary)] cursor-pointer"></td>
+            <td class="font-mono font-bold text-[var(--primary)]">${poNumber}</td>
+            <td>
+              <div class="font-semibold text-[var(--text)]">${supplierName}</div>
+              <div class="text-[11px] text-[var(--muted)]">${p.item_count || 1} item(s)</div>
+            </td>
+            <td class="text-xs text-[var(--muted)]">${dateStr}</td>
+            <td class="text-[13px] text-[var(--text)]">Main Warehouse</td>
+            <td class="text-[13px] font-bold text-[var(--text)]">$${total.toFixed(2)}</td>
+            <td class="text-[13px] text-[var(--primary)] font-semibold">$${total.toFixed(2)}</td>
+            <td class="text-[13px] text-[var(--muted)]">$0.00</td>
+            <td><span class="badge ${statusClass}">${p.status || 'Received'}</span></td>
+            <td><span class="badge badge-success">Paid</span></td>
+            <td>
+              <div class="flex gap-1">
+                ${receiveBtn}
+                <button class="btn btn-secondary btn-sm" onclick="viewPurchase(${p.id})">View</button>
+                <button class="btn btn-secondary btn-sm" aria-label="Download PDF for ${p.po_number}" onclick="PDFExport.exportPurchaseOrder(this)">PDF</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      if (footerInfo) footerInfo.textContent = `Showing ${list.length} purchase orders`;
+      if (window.paginateTable) paginateTable('purchases-table-body', 10, 1);
+    }
+
+    async function viewPurchase(id) {
+      try {
+        if (!window.InvenzaAPI) {
+          throw new Error('Purchase details are unavailable');
+        }
+
+        const response = await InvenzaAPI.getPurchase(id);
+        if (!response || !response.success) {
+          throw new Error(response?.message || 'Failed to load purchase details');
+        }
+
+        const purchase = response.data;
+        const date = purchase.date
+          ? new Date(purchase.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+          : '—';
+        const items = purchase.items || [];
+        const statusClass = purchase.status === 'Received'
+          ? 'badge-success'
+          : purchase.status === 'Ordered'
+            ? 'badge-warning'
+            : 'badge-info';
+        const itemsHtml = items.length
+          ? items.map(item => `
+              <tr>
+                <td style="padding:10px 8px;">${escapeHtml(item.product_name || 'Unnamed item')}</td>
+                <td style="padding:10px 8px;">${escapeHtml(item.sku || '—')}</td>
+                <td style="padding:10px 8px;text-align:right;">${item.quantity}</td>
+                <td style="padding:10px 8px;text-align:right;">$${Number(item.unit_cost || 0).toFixed(2)}</td>
+                <td style="padding:10px 8px;text-align:right;">$${Number(item.total_cost || 0).toFixed(2)}</td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="5" style="padding:16px 8px;text-align:center;color:var(--muted);">No line items found.</td></tr>';
+
+        Modal.show({
+          title: `Purchase Order ${escapeHtml(purchase.po_number)}`,
+          size: 'lg',
+          body: `
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:20px;">
+              <div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Supplier</div>
+                <div style="font-size:14px;font-weight:600;">${escapeHtml(purchase.supplier_name || 'General Supplier')}</div>
+              </div>
+              <div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Purchase Date</div>
+                <div style="font-size:14px;font-weight:600;">${escapeHtml(date)}</div>
+              </div>
+              <div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Status</div>
+                <span class="badge ${statusClass}">${escapeHtml(purchase.status || 'Received')}</span>
+              </div>
+              <div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Grand Total</div>
+                <div style="font-size:14px;font-weight:700;">$${Number(purchase.total || 0).toFixed(2)}</div>
+              </div>
+            </div>
+            <div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;">
+              <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead>
+                  <tr style="background:var(--background);color:var(--muted);text-align:left;">
+                    <th style="padding:10px 8px;">Product</th>
+                    <th style="padding:10px 8px;">SKU</th>
+                    <th style="padding:10px 8px;text-align:right;">Qty</th>
+                    <th style="padding:10px 8px;text-align:right;">Unit Cost</th>
+                    <th style="padding:10px 8px;text-align:right;">Total</th>
+                  </tr>
+                </thead>
+                <tbody>${itemsHtml}</tbody>
+              </table>
+            </div>
+          `,
+          footer: '<button class="btn btn-secondary" id="purchase-details-close">Close</button>'
+        }).el.querySelector('#purchase-details-close').addEventListener('click', (event) => {
+          event.currentTarget.closest('.modal-backdrop')?.remove();
+        });
+      } catch (err) {
+        Toast.error(err.message || 'Failed to load purchase details', 'Purchase Order');
+      }
+    }
+
+    function filterPurchases() {
+      const q = (document.getElementById('purchases-search')?.value || '').trim().toLowerCase();
+      const sup = document.getElementById('po-filter-supplier')?.value || '';
+      const status = document.getElementById('po-filter-status')?.value || '';
+      const filtered = allPurchases.filter(p => {
+        const matchQ = !q || (p.po_number || '').toLowerCase().includes(q) || (p.supplier_name || '').toLowerCase().includes(q);
+        const matchSup = !sup || (p.supplier_name || '') === sup;
+        const matchSt = !status || (p.status || '') === status;
+        return matchQ && matchSup && matchSt;
+      });
+      renderPurchasesTable(filtered);
+    }
+
+    async function markPOReceived(id, poNo) {
+      try {
+        if (window.InvenzaAPI) {
+          await InvenzaAPI.receivePurchase(id);
+          Toast.success(`${poNo} marked Received and stock incremented!`, 'Stock Updated');
+          loadPurchases();
+        }
+      } catch (err) {
+        Toast.error(err.message || 'Failed to mark PO received', 'Error');
+      }
+    }
+
+    async function loadPurchases() {
+      if (!window.InvenzaAPI) return;
+      try {
+        const [poRes, supRes] = await Promise.all([
+          InvenzaAPI.getPurchases(),
+          InvenzaAPI.getSuppliers().catch(() => null)
+        ]);
+        const supSel = document.getElementById('po-filter-supplier');
+        if (supSel && supRes && supRes.success) {
+          supSel.innerHTML = '<option value="">All Suppliers</option>' +
+            supRes.data.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+        }
+        if (poRes && poRes.success && poRes.data.length > 0) {
+          allPurchases = poRes.data;
+          renderPurchasesTable(allPurchases);
+          const totalSpend = allPurchases.reduce((s, p) => s + Number(p.total || 0), 0);
+          const receivedAmt = allPurchases.filter(p => p.status === 'Received').reduce((s, p) => s + Number(p.total || 0), 0);
+          const pendingAmt = totalSpend - receivedAmt;
+          document.getElementById('po-stat-orders').textContent = String(allPurchases.length);
+          document.getElementById('po-stat-spend').textContent = `$${totalSpend.toFixed(2)}`;
+          document.getElementById('po-stat-received').textContent = `$${receivedAmt.toFixed(2)}`;
+          document.getElementById('po-stat-pending').textContent = `$${pendingAmt.toFixed(2)}`;
+        }
+      } catch (err) {
+        console.log('Using local purchase records:', err.message);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(loadPurchases, 200);
+    });
+  </script>
+</body>
+</html>

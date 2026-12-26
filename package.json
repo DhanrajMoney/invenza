@@ -1,0 +1,25 @@
+{
+  "name": "inventorydesk",
+  "description": "InventoryDesk build by dhanraj",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "db:setup": "node server/seed.js",
+    "db:seed-grocery": "node server/seed-grocery.js",
+    "db:reset": "node server/reset-seed.js",
+    "build": "npx tailwindcss -i ./src/input.css -o ./assets/css/tailwind.css --minify",
+    "watch": "npx tailwindcss -i ./src/input.css -o ./assets/css/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jspdf": "^4.2.1",
+    "pg": "^8.23.1"
+  }
+}

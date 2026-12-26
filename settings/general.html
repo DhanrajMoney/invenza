@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>General Settings — Invenza</title>
+  <meta name="description" content="Configure enterprise profile, business currency, date format, and company branding.">
+  <link rel="stylesheet" href="../assets/css/app.css">
+  <link rel="stylesheet" href="../assets/css/tailwind.css">
+<script>try{if(localStorage.getItem('sf_theme')==="dark"){document.documentElement.classList.add("dark")}else{document.documentElement.classList.remove("dark")}}catch(e){}</script>
+</head>
+<body>
+  <div id="sidebar-container"></div>
+  <div id="main-wrapper">
+    <div id="header-container"></div>
+    <main class="flex-1 p-6">
+
+      <!-- Page Header -->
+      <div class="page-header">
+        <div>
+          <div class="breadcrumb">
+            <a href="../dashboard.html">Home</a>
+            <span class="sep">/</span>
+            <span class="current">Settings</span>
+          </div>
+          <h1 class="page-title">Company &amp; General Settings</h1>
+          <p class="page-subtitle">Configure your enterprise information, localization, currencies, and brand assets.</p>
+        </div>
+      </div>
+
+      <!-- Settings Nav Tabs -->
+      <div class="settings-nav-tabs flex gap-2 border-b border-[var(--border)] pb-3 mb-6 overflow-x-auto">
+        <a href="general.html" class="btn btn-primary btn-sm">General</a>
+        <a href="inventory.html" class="btn btn-secondary btn-sm">Inventory</a>
+        <a href="sales.html" class="btn btn-secondary btn-sm">Sales &amp; POS</a>
+        <a href="purchases.html" class="btn btn-secondary btn-sm">Purchases</a>
+        <a href="notifications.html" class="btn btn-secondary btn-sm">Notifications</a>
+      </div>
+
+      <!-- General Settings Form -->
+      <form id="general-settings-form" onsubmit="saveGeneralSettings(event)" class="max-w-4xl">
+        <div class="card mb-6">
+          <div class="card-header mb-4 pb-3 border-b border-[var(--border)]">
+            <h3 class="card-title">Company Profile</h3>
+          </div>
+          
+          <div class="flex items-center gap-5 mb-5">
+            <div class="w-[72px] h-[72px] rounded-[18px] bg-[var(--primary)] flex items-center justify-center text-white text-2xl font-extrabold shrink-0">
+              SF
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-[var(--text)]">Company Brand Logo</div>
+              <div class="text-xs text-[var(--muted)] mt-0.5">PNG, SVG, or JPG (Recommended size 200x200px)</div>
+              <div class="flex gap-2.5 mt-2">
+                <button type="button" class="btn btn-secondary btn-sm" aria-label="Upload new company logo" onclick="Toast.info('Logo upload dialog...','Upload')">Upload New</button>
+                <button type="button" class="btn btn-ghost btn-sm text-[var(--danger)]" onclick="Toast.info('Logo removed','Remove')">Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="form-label" for="company-name">Company / Legal Entity Name <span class="required">*</span></label>
+              <input id="company-name" type="text" class="form-input" value="Invenza Retail &amp; Logistics Inc." required>
+            </div>
+            <div>
+              <label class="form-label" for="tax-vat"> VAT/GST Registration Number</label>
+              <input id="tax-vat" type="text" class="form-input" value="US-994820184">
+            </div>
+            <div>
+              <label class="form-label" for="support-email">Official Support Email <span class="required">*</span></label>
+              <input id="support-email" type="email" class="form-input" value="contact@invenza.io" required>
+            </div>
+            <div>
+              <label class="form-label" for="business-phone">Official Business Phone <span class="required">*</span></label>
+              <input id="business-phone" type="text" class="form-input" value="+1 (555) 019-2834" required>
+            </div>
+            <div class="col-span-full">
+              <label class="form-label" for="hq-address">Headquarters Address</label>
+              <input id="hq-address" type="text" class="form-input" value="100 Tech Park Avenue, Suite 400, San Francisco, CA 94107, USA">
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-6">
+          <div class="card-header mb-4 pb-3 border-b border-[var(--border)]">
+            <h3 class="card-title">Localization &amp; Currency</h3>
+          </div>
+          
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="form-label" for="base-currency">Base Currency</label>
+              <select id="base-currency" class="form-input form-select">
+                <option value="USD" data-symbol="$" selected>USD ($) — United States Dollar</option>
+                <option value="INR" data-symbol="₹">INR (₹) — Indian Rupee</option>
+                <option value="AED" data-symbol="AED">AED (DH) — UAE Dirham</option>
+                <option value="EUR" data-symbol="€">EUR (€) — Euro</option>
+                <option value="GBP" data-symbol="£">GBP (£) — British Pound</option>
+                <option value="CAD" data-symbol="C$">CAD (C$) — Canadian Dollar</option>
+                <option value="AUD" data-symbol="A$">AUD (A$) — Australian Dollar</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="currency-position">Currency Symbol Position</label>
+              <select id="currency-position" class="form-input form-select">
+                <option value="before" selected>Before Amount ($100.00 / ₹100.00)</option>
+                <option value="after">After Amount (100.00 $ / 100.00 AED)</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="timezone">Default Timezone</label>
+              <select id="timezone" class="form-input form-select">
+                <option value="Asia/Kolkata">(UTC+05:30) India Standard Time (IST — Mumbai, Delhi)</option>
+                <option value="Asia/Dubai">(UTC+04:00) Gulf Standard Time (UAE — Dubai, Abu Dhabi)</option>
+                <option value="Asia/Riyadh">(UTC+03:00) Arabia Standard Time (Riyadh, Doha)</option>
+                <option value="Asia/Karachi">(UTC+05:00) Pakistan Standard Time (Karachi)</option>
+                <option value="UTC" selected>(UTC+00:00) UTC / London (GMT)</option>
+                <option value="Europe/Berlin">(UTC+01:00) Central European Time (Berlin, Paris)</option>
+                <option value="Asia/Singapore">(UTC+08:00) Singapore, Hong Kong, Kuala Lumpur</option>
+                <option value="Asia/Tokyo">(UTC+09:00) Japan Standard Time (Tokyo)</option>
+                <option value="Australia/Sydney">(UTC+10:00) Australian Eastern Time (Sydney)</option>
+                <option value="America/New_York">(UTC-05:00) Eastern Time (US &amp; Canada)</option>
+                <option value="America/Chicago">(UTC-06:00) Central Time (US &amp; Canada)</option>
+                <option value="America/Los_Angeles">(UTC-08:00) Pacific Time (US &amp; Canada)</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="date-format">Date Format</label>
+              <select id="date-format" class="form-input form-select">
+                <option value="MMM DD, YYYY" selected>MMM DD, YYYY (e.g. Sep 15, 2026)</option>
+                <option value="YYYY-MM-DD">YYYY-MM-DD (e.g. 2026-09-15)</option>
+                <option value="DD/MM/YYYY">DD/MM/YYYY (e.g. 15/09/2026)</option>
+                <option value="MM/DD/YYYY">MM/DD/YYYY (e.g. 09/15/2026)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-3">
+          <button type="submit" class="btn btn-primary" aria-label="Save general settings">Save General Settings</button>
+        </div>
+      </form>
+
+    </main>
+    <footer class="app-footer">
+      <span class="app-footer-text">Copyright © 2026 Invenza All rights reserved.</span>
+    </footer>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[200] flex flex-col gap-2.5"></div>
+  <script>window.BASE_PATH = '../'; window.CURRENT_PAGE = 'settings-general';</script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script>
+    async function loadGeneralSettings() {
+      if (!window.InvenzaAPI) return;
+      try {
+        const res = await InvenzaAPI.getSettings();
+        if (res && res.success && res.data) {
+          const s = res.data;
+          if (s.company_name) document.getElementById('company-name').value = s.company_name;
+          if (s.tax_number) document.getElementById('tax-vat').value = s.tax_number;
+          if (s.email) document.getElementById('support-email').value = s.email;
+          if (s.phone) document.getElementById('business-phone').value = s.phone;
+          if (s.address) document.getElementById('hq-address').value = s.address;
+          if (s.currency) document.getElementById('base-currency').value = s.currency;
+          if (s.currency_position) document.getElementById('currency-position').value = s.currency_position;
+          if (s.timezone) document.getElementById('timezone').value = s.timezone;
+          if (s.preferences && s.preferences.date_format) document.getElementById('date-format').value = s.preferences.date_format;
+        }
+      } catch (err) {
+        console.log('Using default settings:', err.message);
+      }
+    }
+
+    async function saveGeneralSettings(e) {
+      e.preventDefault();
+      const curSel = document.getElementById('base-currency');
+      const currency = curSel.value;
+      const currency_symbol = curSel.options[curSel.selectedIndex]?.dataset?.symbol || '$';
+      const payload = {
+        company_name: document.getElementById('company-name').value.trim(),
+        tax_number: document.getElementById('tax-vat').value.trim(),
+        email: document.getElementById('support-email').value.trim(),
+        phone: document.getElementById('business-phone').value.trim(),
+        address: document.getElementById('hq-address').value.trim(),
+        currency,
+        currency_symbol,
+        currency_position: document.getElementById('currency-position').value,
+        timezone: document.getElementById('timezone').value,
+        preferences: {
+          date_format: document.getElementById('date-format').value
+        }
+      };
+      try {
+        if (window.InvenzaAPI) {
+          await InvenzaAPI.updateSettings(payload);
+        }
+        Toast.success('General settings saved to database!', 'Settings Updated');
+      } catch (err) {
+        Toast.error(err.message || 'Failed to save settings', 'Error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(loadGeneralSettings, 150);
+    });
+  </script>
+</body>
+</html>
