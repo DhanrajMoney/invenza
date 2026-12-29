@@ -43,6 +43,27 @@
     }
   }
 
+  function toQueryString(params = {}) {
+    const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '');
+    if (entries.length === 0) return '';
+    return '?' + new URLSearchParams(entries).toString();
+  }
+
+  function syncCurrencyConfig(res) {
+    if (res && res.success && res.data) {
+      const cfg = {
+        currency: res.data.currency || 'USD',
+        symbol: res.data.currency_symbol || '$',
+        position: res.data.currency_position || 'before',
+      };
+      try { localStorage.setItem('invenza_currency', JSON.stringify(cfg)); } catch (e) {}
+      if (typeof window.setCurrencyConfig === 'function') window.setCurrencyConfig(cfg);
+    }
+    return res;
+  }
+
+  let _pendingSettingsPromise = null;
+
   const InvenzaAPI = {
     // Health / Connection Check
     async checkHealth() {
@@ -248,11 +269,26 @@
     async receivePurchase(id) { return request(`/purchases/${id}/receive`, { method: 'PUT' }); },
 
     // Store Settings
-    async getSettings() { return request('/settings'); },
-    async updateSettings(data) { return request('/settings', { method: 'PUT', body: JSON.stringify(data) }); },
+    async getSettings() {
+      if (_pendingSettingsPromise) return _pendingSettingsPromise;
+      _pendingSettingsPromise = request('/settings')
+        .then(syncCurrencyConfig)
+        .finally(() => { _pendingSettingsPromise = null; });
+      return _pendingSettingsPromise;
+    },
+    async updateSettings(data) {
+      const res = await request('/settings', { method: 'PUT', body: JSON.stringify(data) });
+      return syncCurrencyConfig(res);
+    },
 
-    // Reports Summary
-    async getReportsSummary() { return request('/reports/summary'); },
+    // Reports
+    async getReportsSummary(params = {}) { return request(`/reports/summary${toQueryString(params)}`); },
+    async getSalesReport(params = {}) { return request(`/reports/sales${toQueryString(params)}`); },
+    async getInventoryReport() { return request('/reports/inventory'); },
+    async getCustomersReport(params = {}) { return request(`/reports/customers${toQueryString(params)}`); },
+    async getPurchasesReport(params = {}) { return request(`/reports/purchases${toQueryString(params)}`); },
+    async getSuppliersReport(params = {}) { return request(`/reports/suppliers${toQueryString(params)}`); },
+    async getProfitLossReport(params = {}) { return request(`/reports/profit-loss${toQueryString(params)}`); },
 
     // Sales & Purchase Returns
     async getSalesReturns() { return request('/sales-returns'); },

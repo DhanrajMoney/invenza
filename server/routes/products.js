@@ -6,6 +6,8 @@ const { query } = require('../db');
 router.get('/', async (req, res) => {
   try {
     const { q, category, stock_status } = req.query;
+    const limit = req.query.limit ? Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 500) : null;
+    const offset = req.query.offset ? Math.max(parseInt(req.query.offset, 10) || 0, 0) : 0;
     let sql = 'SELECT * FROM products WHERE 1=1';
     const params = [];
 
@@ -28,6 +30,10 @@ router.get('/', async (req, res) => {
     }
 
     sql += ' ORDER BY id DESC';
+    if (limit !== null) {
+      params.push(limit, offset);
+      sql += ` LIMIT $${params.length - 1} OFFSET $${params.length}`;
+    }
 
     const result = await query(sql, params);
     res.json({
@@ -96,14 +102,6 @@ router.post('/', async (req, res) => {
       });
     }
 
-    const check = await query('SELECT id FROM products WHERE sku = $1', [sku]);
-    if (check.rows.length > 0) {
-      return res.status(400).json({
-        success: false,
-        message: `Product with SKU "${sku}" already exists.`
-      });
-    }
-
     const result = await query(
       `INSERT INTO products (name, sku, category, brand, unit, stock, min_stock, purchase_price, selling_price, image, barcode, description, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
@@ -117,6 +115,12 @@ router.post('/', async (req, res) => {
       data: result.rows[0]
     });
   } catch (err) {
+    if (err.code === '23505') {
+      return res.status(400).json({
+        success: false,
+        message: `Product with SKU "${req.body.sku}" already exists.`
+      });
+    }
     console.error('Error creating product:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
@@ -139,33 +143,38 @@ router.put('/:id', async (req, res) => {
       status
     } = req.body;
 
-    const existing = await query('SELECT * FROM products WHERE id = $1', [id]);
-    if (existing.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Product not found' });
-    }
-
-    const current = existing.rows[0];
-
     const result = await query(
       `UPDATE products
-       SET name = $1, sku = $2, category = $3, brand = $4, stock = $5,
-           min_stock = $6, purchase_price = $7, selling_price = $8, image = $9, status = $10
+       SET name = COALESCE($1, name),
+           sku = COALESCE($2, sku),
+           category = COALESCE($3, category),
+           brand = COALESCE($4, brand),
+           stock = COALESCE($5, stock),
+           min_stock = COALESCE($6, min_stock),
+           purchase_price = COALESCE($7, purchase_price),
+           selling_price = COALESCE($8, selling_price),
+           image = COALESCE($9, image),
+           status = COALESCE($10, status)
        WHERE id = $11
        RETURNING *`,
       [
-        name ?? current.name,
-        sku ?? current.sku,
-        category ?? current.category,
-        brand ?? current.brand,
-        stock !== undefined ? stock : current.stock,
-        min_stock !== undefined ? min_stock : current.min_stock,
-        purchase_price !== undefined ? purchase_price : current.purchase_price,
-        selling_price !== undefined ? selling_price : current.selling_price,
-        image ?? current.image,
-        status ?? current.status,
+        name ?? null,
+        sku ?? null,
+        category ?? null,
+        brand ?? null,
+        stock !== undefined ? stock : null,
+        min_stock !== undefined ? min_stock : null,
+        purchase_price !== undefined ? purchase_price : null,
+        selling_price !== undefined ? selling_price : null,
+        image ?? null,
+        status ?? null,
         id
       ]
     );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
 
     res.json({
       success: true,

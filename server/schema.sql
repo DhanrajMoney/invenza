@@ -203,22 +203,85 @@ CREATE TABLE IF NOT EXISTS expenses (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 17. Purchase Returns Table
+CREATE TABLE IF NOT EXISTS purchase_returns (
+  id SERIAL PRIMARY KEY,
+  return_no VARCHAR(100) NOT NULL UNIQUE,
+  po_number VARCHAR(100),
+  supplier_name VARCHAR(150),
+  product_name VARCHAR(255),
+  quantity INTEGER NOT NULL DEFAULT 1,
+  refund_amount NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+  reason TEXT,
+  status VARCHAR(50) DEFAULT 'Completed',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ============================================
+-- Atomic Sequences for Document Numbers
+-- ============================================
+CREATE SEQUENCE IF NOT EXISTS seq_invoice_no START WITH 126;
+CREATE SEQUENCE IF NOT EXISTS seq_po_number START WITH 101;
+CREATE SEQUENCE IF NOT EXISTS seq_sales_return_no START WITH 1;
+CREATE SEQUENCE IF NOT EXISTS seq_purchase_return_no START WITH 1;
+
 -- ============================================
 -- Performance Indexes
 -- ============================================
+-- Products
 CREATE INDEX IF NOT EXISTS idx_products_sku ON products(sku);
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);
+CREATE INDEX IF NOT EXISTS idx_products_brand ON products(brand);
+CREATE INDEX IF NOT EXISTS idx_products_status ON products(status);
 CREATE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode);
 CREATE INDEX IF NOT EXISTS idx_products_stock ON products(stock);
+CREATE INDEX IF NOT EXISTS idx_products_low_stock ON products(stock) WHERE stock <= min_stock;
+
+-- Users, Customers & Suppliers
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_customers_created_at ON customers(created_at);
+CREATE INDEX IF NOT EXISTS idx_customers_status ON customers(status);
+CREATE INDEX IF NOT EXISTS idx_suppliers_status ON suppliers(status);
+
+-- Sales & Sale Items
 CREATE INDEX IF NOT EXISTS idx_sales_invoice ON sales(invoice_no);
 CREATE INDEX IF NOT EXISTS idx_sales_created_at ON sales(created_at);
 CREATE INDEX IF NOT EXISTS idx_sales_customer_id ON sales(customer_id);
 CREATE INDEX IF NOT EXISTS idx_sales_status ON sales(status);
 CREATE INDEX IF NOT EXISTS idx_sale_items_sale_id ON sale_items(sale_id);
+CREATE INDEX IF NOT EXISTS idx_sale_items_product_id ON sale_items(product_id);
+
+-- Purchases & Purchase Items
+CREATE INDEX IF NOT EXISTS idx_purchases_po_number ON purchases(po_number);
 CREATE INDEX IF NOT EXISTS idx_purchases_created_at ON purchases(created_at);
 CREATE INDEX IF NOT EXISTS idx_purchases_supplier_id ON purchases(supplier_id);
+CREATE INDEX IF NOT EXISTS idx_purchases_status ON purchases(status);
 CREATE INDEX IF NOT EXISTS idx_purchase_items_purchase_id ON purchase_items(purchase_id);
-CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(date);
-CREATE INDEX IF NOT EXISTS idx_stock_adj_product ON stock_adjustments(product_id);
+CREATE INDEX IF NOT EXISTS idx_purchase_items_product_id ON purchase_items(product_id);
+
+-- Returns
 CREATE INDEX IF NOT EXISTS idx_sales_returns_no ON sales_returns(return_no);
+CREATE INDEX IF NOT EXISTS idx_sales_returns_sale_id ON sales_returns(sale_id);
+CREATE INDEX IF NOT EXISTS idx_sales_returns_created_at ON sales_returns(created_at);
+CREATE INDEX IF NOT EXISTS idx_sales_return_items_return_id ON sales_return_items(return_id);
+CREATE INDEX IF NOT EXISTS idx_sales_return_items_product_id ON sales_return_items(product_id);
+CREATE INDEX IF NOT EXISTS idx_purchase_returns_no ON purchase_returns(return_no);
+CREATE INDEX IF NOT EXISTS idx_purchase_returns_created_at ON purchase_returns(created_at);
+
+-- Expenses & Stock Adjustments
+CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(date);
+CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);
+CREATE INDEX IF NOT EXISTS idx_stock_adj_product ON stock_adjustments(product_id);
+CREATE INDEX IF NOT EXISTS idx_stock_adj_created_at ON stock_adjustments(created_at DESC, id DESC);
+
+-- Optional Trigram Indexes for fast substring search (LIKE '%q%')
+DO $$
+BEGIN
+  CREATE EXTENSION IF NOT EXISTS pg_trgm;
+  CREATE INDEX IF NOT EXISTS idx_products_name_trgm ON products USING gin (LOWER(name) gin_trgm_ops);
+  CREATE INDEX IF NOT EXISTS idx_products_sku_trgm ON products USING gin (LOWER(sku) gin_trgm_ops);
+  CREATE INDEX IF NOT EXISTS idx_products_brand_trgm ON products USING gin (LOWER(brand) gin_trgm_ops);
+EXCEPTION WHEN OTHERS THEN
+  -- Ignore if pg_trgm extension is unavailable or lacks superuser privileges
+  NULL;
+END $$;

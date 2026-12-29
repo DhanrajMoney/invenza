@@ -17,39 +17,30 @@ router.get('/stats', async (req, res) => {
         ? "WHERE date >= DATE_TRUNC('year', CURRENT_DATE)"
         : '';
 
-    // Execute all dashboard aggregations concurrently
+    // Execute consolidated KPI query + 3 list/chart queries concurrently (4 queries instead of 11)
     const [
-      salesAgg,
-      prodAgg,
-      custAgg,
-      supAgg,
-      catAgg,
-      purchAgg,
-      expAgg,
-      retAgg,
+      kpiRes,
       recentSales,
       lowStockItems,
       monthlySales
     ] = await Promise.all([
       query(`
-        SELECT COUNT(*)::int as total_sales,
-               COALESCE(SUM(total), 0)::numeric as total_revenue
-        FROM sales
-        ${dateFilterCreated}
+        SELECT
+          (SELECT COUNT(*)::int FROM sales ${dateFilterCreated}) AS total_sales,
+          (SELECT COALESCE(SUM(total), 0)::numeric FROM sales ${dateFilterCreated}) AS total_revenue,
+          (SELECT COUNT(*)::int FROM products) AS total_products,
+          (SELECT COALESCE(SUM(stock), 0)::int FROM products) AS total_stock_qty,
+          (SELECT COUNT(*)::int FROM products WHERE stock <= min_stock) AS low_stock_count,
+          (SELECT COUNT(*)::int FROM products WHERE stock = 0) AS out_of_stock_count,
+          (SELECT COUNT(*)::int FROM customers) AS total_customers,
+          (SELECT COUNT(*)::int FROM suppliers) AS total_suppliers,
+          (SELECT COUNT(*)::int FROM categories) AS total_categories,
+          (SELECT COUNT(*)::int FROM purchases ${dateFilterCreated}) AS total_purchases,
+          (SELECT COALESCE(SUM(total), 0)::numeric FROM purchases ${dateFilterCreated}) AS purchase_cost,
+          (SELECT COUNT(*)::int FROM purchases ${dateFilterCreated ? `${dateFilterCreated} AND status != 'Received'` : "WHERE status != 'Received'"}) AS pending_purchases,
+          (SELECT COALESCE(SUM(amount), 0)::numeric FROM expenses ${dateFilterDate}) AS total_expenses,
+          (SELECT COUNT(*)::int FROM sales_returns ${dateFilterCreated}) AS total_returns
       `),
-      query(`
-        SELECT COUNT(*)::int as total_products,
-               COALESCE(SUM(stock), 0)::int as total_stock_qty,
-               COUNT(CASE WHEN stock <= min_stock THEN 1 END)::int as low_stock_count,
-               COUNT(CASE WHEN stock = 0 THEN 1 END)::int as out_of_stock_count
-        FROM products
-      `),
-      query('SELECT COUNT(*)::int as total_customers FROM customers'),
-      query('SELECT COUNT(*)::int as total_suppliers FROM suppliers'),
-      query('SELECT COUNT(*)::int as total_categories FROM categories'),
-      query(`SELECT COUNT(*)::int as total_purchases, COALESCE(SUM(total), 0)::numeric as purchase_cost, COUNT(CASE WHEN status != 'Received' THEN 1 END)::int as pending_purchases FROM purchases ${dateFilterCreated}`),
-      query(`SELECT COALESCE(SUM(amount), 0)::numeric as total_expenses FROM expenses ${dateFilterDate}`),
-      query(`SELECT COUNT(*)::int as total_returns FROM sales_returns ${dateFilterCreated}`),
       query(`
         SELECT id, invoice_no, customer_name, total, status, payment_method, created_at
         FROM sales
@@ -76,30 +67,31 @@ router.get('/stats', async (req, res) => {
       `)
     ]);
 
-    const totalRevenue = parseFloat(salesAgg.rows[0].total_revenue);
-    const purchaseCost = parseFloat(purchAgg.rows[0].purchase_cost);
-    const totalExpenses = parseFloat(expAgg.rows[0].total_expenses);
+    const kpi = kpiRes.rows[0];
+    const totalRevenue = parseFloat(kpi.total_revenue);
+    const purchaseCost = parseFloat(kpi.purchase_cost);
+    const totalExpenses = parseFloat(kpi.total_expenses);
     const totalCost = purchaseCost + totalExpenses;
     const totalProfit = totalRevenue - totalCost;
 
     res.json({
       success: true,
       stats: {
-        totalSales: salesAgg.rows[0].total_sales,
+        totalSales: kpi.total_sales,
         totalRevenue,
         totalCost,
         totalProfit,
-        totalProducts: prodAgg.rows[0].total_products,
-        totalStockQty: prodAgg.rows[0].total_stock_qty,
-        lowStockCount: prodAgg.rows[0].low_stock_count,
-        outOfStockCount: prodAgg.rows[0].out_of_stock_count,
-        totalCustomers: custAgg.rows[0].total_customers,
-        totalSuppliers: supAgg.rows[0].total_suppliers,
-        totalCategories: catAgg.rows[0].total_categories,
-        totalPurchases: purchAgg.rows[0].total_purchases,
+        totalProducts: kpi.total_products,
+        totalStockQty: kpi.total_stock_qty,
+        lowStockCount: kpi.low_stock_count,
+        outOfStockCount: kpi.out_of_stock_count,
+        totalCustomers: kpi.total_customers,
+        totalSuppliers: kpi.total_suppliers,
+        totalCategories: kpi.total_categories,
+        totalPurchases: kpi.total_purchases,
         purchaseCost,
-        pendingPurchases: purchAgg.rows[0].pending_purchases,
-        totalReturns: retAgg.rows[0].total_returns,
+        pendingPurchases: kpi.pending_purchases,
+        totalReturns: kpi.total_returns,
       },
       recentSales: recentSales.rows.map(r => ({
         ...r,

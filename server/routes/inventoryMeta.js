@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { query, getClient } = require('../db');
+const { query, withTransaction } = require('../db');
 
 // ---------------- CATEGORIES ----------------
 router.get('/categories', async (req, res) => {
@@ -119,7 +119,6 @@ router.get('/stock-adjustments', async (req, res) => {
 });
 
 router.post('/stock-adjustments', async (req, res) => {
-  const client = await getClient();
   try {
     const { product_id, product_name, type, quantity, reason = '', adjusted_by = 'Admin' } = req.body;
     const qty = parseInt(quantity, 10);
@@ -127,29 +126,27 @@ router.post('/stock-adjustments', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Product, adjustment type, and positive quantity are required' });
     }
 
-    await client.query('BEGIN');
-
-    const adjRes = await client.query(
-      `INSERT INTO stock_adjustments (product_id, product_name, type, quantity, reason, adjusted_by)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [product_id || null, product_name, type, qty, reason, adjusted_by]
-    );
-
-    if (product_id) {
-      const delta = type === 'addition' ? qty : -qty;
-      await client.query(
-        `UPDATE products SET stock = GREATEST(0, stock + $1) WHERE id = $2`,
-        [delta, product_id]
+    const created = await withTransaction(async (client) => {
+      const adjRes = await client.query(
+        `INSERT INTO stock_adjustments (product_id, product_name, type, quantity, reason, adjusted_by)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+        [product_id || null, product_name, type, qty, reason, adjusted_by]
       );
-    }
 
-    await client.query('COMMIT');
-    res.status(201).json({ success: true, data: adjRes.rows[0] });
+      if (product_id) {
+        const delta = type === 'addition' ? qty : -qty;
+        await client.query(
+          `UPDATE products SET stock = GREATEST(0, stock + $1) WHERE id = $2`,
+          [delta, product_id]
+        );
+      }
+
+      return adjRes.rows[0];
+    });
+
+    res.status(201).json({ success: true, data: created });
   } catch (err) {
-    await client.query('ROLLBACK');
     res.status(500).json({ success: false, error: err.message });
-  } finally {
-    client.release();
   }
 });
 

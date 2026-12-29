@@ -2,19 +2,28 @@ const express = require('express');
 const router = express.Router();
 const { query } = require('../db');
 
+let preferencesEnsured = false;
+let cachedSettings = null;
+
 async function ensurePreferencesColumn() {
+  if (preferencesEnsured) return;
   await query(`ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS preferences JSONB DEFAULT '{}'::jsonb`);
+  preferencesEnsured = true;
 }
 
 // GET /api/settings
 router.get('/', async (req, res) => {
   try {
+    if (cachedSettings) {
+      return res.json({ success: true, data: cachedSettings });
+    }
     await ensurePreferencesColumn();
     let result = await query('SELECT * FROM store_settings ORDER BY id ASC LIMIT 1');
     if (result.rows.length === 0) {
       result = await query(`INSERT INTO store_settings (company_name) VALUES ('Invenza Retail Inc.') RETURNING *`);
     }
-    res.json({ success: true, data: result.rows[0] });
+    cachedSettings = result.rows[0];
+    res.json({ success: true, data: cachedSettings });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -68,7 +77,8 @@ router.put('/', async (req, res) => {
       );
     }
 
-    res.json({ success: true, data: result.rows[0] });
+    cachedSettings = result.rows[0];
+    res.json({ success: true, data: cachedSettings });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

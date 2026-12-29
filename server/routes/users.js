@@ -31,11 +31,6 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Name and email are required.' });
     }
 
-    const check = await query('SELECT id FROM users WHERE LOWER(email) = LOWER($1)', [email.trim()]);
-    if (check.rows.length > 0) {
-      return res.status(400).json({ success: false, message: 'User with this email already exists.' });
-    }
-
     const result = await query(
       `INSERT INTO users (name, email, password_hash, role, phone, avatar)
        VALUES ($1, $2, $3, $4, $5, $6)
@@ -49,6 +44,9 @@ router.post('/', async (req, res) => {
       data: result.rows[0]
     });
   } catch (err) {
+    if (err.code === '23505') {
+      return res.status(400).json({ success: false, message: 'User with this email already exists.' });
+    }
     res.status(500).json({ success: false, error: err.message });
   }
 });

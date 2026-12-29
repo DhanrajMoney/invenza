@@ -341,12 +341,13 @@ async function syncDashboardWithDB(period = '') {
       }
 
       // Headline & Revenue Breakdown
-      setText('dash-chart-total', `$ ${Number(s.totalRevenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+      const fmtInt = (v) => (typeof formatCurrency === 'function' ? formatCurrency(v, { decimals: 0, locale: true }) : `$${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`);
+      setText('dash-chart-total', typeof formatCurrency === 'function' ? formatCurrency(s.totalRevenue || 0, { decimals: 2, locale: true }) : `$ ${Number(s.totalRevenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
       setText('rev-sales-count', `${s.totalSales || 0} transactions`);
-      setText('rev-sales-amt', `$${Number(s.totalRevenue || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`);
-      setText('rev-net-amt', `$${Number(s.totalRevenue || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`);
-      setText('rev-cost-amt', `$${Number(s.totalCost || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`);
-      setText('rev-profit-amt', `$${Number(s.totalProfit || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`);
+      setText('rev-sales-amt', fmtInt(s.totalRevenue || 0));
+      setText('rev-net-amt', fmtInt(s.totalRevenue || 0));
+      setText('rev-cost-amt', fmtInt(s.totalCost || 0));
+      setText('rev-profit-amt', fmtInt(s.totalProfit || 0));
 
       // Inventory, Users, Stock & Purchase Overviews
       setText('inv-qty-hand', String(s.totalStockQty ?? 0));
@@ -357,7 +358,7 @@ async function syncDashboardWithDB(period = '') {
       setText('stock-groups-count', String(s.totalCategories ?? 0));
       setText('stock-items-count', String(s.totalProducts ?? 0));
       setText('po-count-val', String(s.totalPurchases ?? 0));
-      setText('po-cost-val', `$${Number(s.purchaseCost || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`);
+      setText('po-cost-val', fmtInt(s.purchaseCost || 0));
       setText('po-returns-val', String(s.totalReturns ?? 0).padStart(2, '0'));
 
       // Monthly Chart
@@ -384,7 +385,7 @@ async function syncDashboardWithDB(period = '') {
                 </div>
               </td>
               <td class="text-[13px] text-[var(--muted)]">${dateStr}</td>
-              <td class="text-[13px] font-semibold text-[var(--text)]">$${Number(sale.total || 0).toFixed(2)}</td>
+              <td class="text-[13px] font-semibold text-[var(--text)]">${typeof formatCurrency === 'function' ? formatCurrency(sale.total || 0) : `$${Number(sale.total || 0).toFixed(2)}`}</td>
               <td class="text-[13px] text-[var(--muted)]">${sale.payment_method || 'Cash'}</td>
               <td><span class="badge ${badge}">${sale.status || 'Paid'}</span></td>
               <td><a href="invoices/invoice-details.html?id=${sale.id}" class="btn btn-secondary btn-sm">View</a></td>

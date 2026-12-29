@@ -20,6 +20,54 @@
     .cart-bounce { animation: cartBounce 0.3s ease; }
     .cart-item-enter { animation: slideIn 0.25s ease forwards; }
     @keyframes slideIn { from{opacity:0;transform:translateX(12px)} to{opacity:1;transform:translateX(0)} }
+    @page {
+      size: 80mm auto;
+      margin: 2mm;
+    }
+    @media print {
+      html, body {
+        width: 80mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      #sidebar-container, #sidebar, #header-container, #app-header,
+      #mobile-overlay, #main-wrapper, #toast-container, .no-print {
+        display: none !important;
+      }
+      .modal-backdrop {
+        position: static !important;
+        background: transparent !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      .modal-box {
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        max-width: 80mm !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+      .modal-header, .modal-footer {
+        display: none !important;
+      }
+      .modal-body {
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .thermal-receipt {
+        width: 100% !important;
+        max-width: 80mm !important;
+        margin: 0 auto !important;
+        padding: 1.5mm 2mm !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+    }
   </style>
 <script>try{if(localStorage.getItem('sf_theme')==="dark"){document.documentElement.classList.add("dark")}else{document.documentElement.classList.remove("dark")}}catch(e){}</script>
 </head>
@@ -187,7 +235,7 @@
             <!-- Tendered Cash & Change -->
             <div class="grid grid-cols-2 gap-3 mb-4">
               <div>
-                <label class="block text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wider mb-1.5">Tendered Cash ($)</label>
+                <label id="pos-tendered-label" class="block text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wider mb-1.5">Tendered Cash ($)</label>
                 <input type="number" id="pos-paid-amount" class="w-full h-11 px-3 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--text)] text-sm font-bold focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10 transition-all" placeholder="0.00" min="0" step="0.01">
               </div>
               <div>
@@ -226,6 +274,7 @@
     window.BASE_PATH = '../';
     window.CURRENT_PAGE = 'add-sale';
   </script>
+  <script src="../assets/js/api.js"></script>
   <script src="../assets/js/app.js"></script>
   <script src="../assets/js/pos.js"></script>
 </body>

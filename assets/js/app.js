@@ -1173,6 +1173,74 @@ async function refreshLiveNotifications() {
 }
 
 // Export globals
+/* ============================================
+   Currency Configuration & Formatting
+   ============================================ */
+function getCurrencyConfig() {
+  try {
+    const raw = localStorage.getItem('invenza_currency');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.symbol) {
+        return {
+          currency: parsed.currency || 'USD',
+          symbol: parsed.symbol,
+          position: parsed.position === 'after' ? 'after' : 'before',
+        };
+      }
+    }
+  } catch (e) {}
+  return { currency: 'USD', symbol: '$', position: 'before' };
+}
+
+function setCurrencyConfig(cfg = {}) {
+  const next = {
+    currency: cfg.currency || 'USD',
+    symbol: cfg.symbol || '$',
+    position: cfg.position === 'after' ? 'after' : 'before',
+  };
+  try {
+    localStorage.setItem('invenza_currency', JSON.stringify(next));
+  } catch (e) {}
+  if (typeof window !== 'undefined' && window.dispatchEvent) {
+    window.dispatchEvent(new CustomEvent('invenza:currency-changed', { detail: next }));
+  }
+  return next;
+}
+
+function formatCurrency(amount, opts = {}) {
+  const cfg = getCurrencyConfig();
+  const decimals = typeof opts.decimals === 'number' ? opts.decimals : 2;
+  const num = Number(amount || 0);
+  const safeNum = Number.isFinite(num) ? num : 0;
+  const isNeg = safeNum < 0;
+  const absVal = Math.abs(safeNum);
+  const numStr = opts.locale
+    ? absVal.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+    : absVal.toFixed(decimals);
+  const formatted = cfg.position === 'after' ? `${numStr} ${cfg.symbol}` : `${cfg.symbol}${numStr}`;
+  return isNeg ? `-${formatted}` : formatted;
+}
+
+async function syncCurrencyFromServer() {
+  try {
+    const apiBase = window.API_BASE_URL || '/api';
+    const token = localStorage.getItem('invenza_token');
+    const headers = { 'Accept': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${apiBase}/settings`, { headers });
+    if (!res.ok) return;
+    const json = await res.json().catch(() => null);
+    if (json && json.success && json.data) {
+      setCurrencyConfig({
+        currency: json.data.currency || 'USD',
+        symbol: json.data.currency_symbol || '$',
+        position: json.data.currency_position || 'before',
+      });
+    }
+  } catch (e) {}
+}
+
 window.Toast = Toast;
 window.Modal = Modal;
 window.initActionDropdowns = initActionDropdowns;
@@ -1183,8 +1251,12 @@ window.escapeHTML = escapeHTML;
 window.downloadCSV = downloadCSV;
 window.exportTableCSV = exportTableCSV;
 window.renderBadge = renderBadge;
+window.getCurrencyConfig = getCurrencyConfig;
+window.setCurrencyConfig = setCurrencyConfig;
+window.formatCurrency = formatCurrency;
 
 document.addEventListener('DOMContentLoaded', () => {
+  syncCurrencyFromServer();
   setTimeout(refreshLiveNotifications, 350);
 });
 

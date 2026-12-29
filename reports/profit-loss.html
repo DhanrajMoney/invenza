@@ -29,10 +29,18 @@
           <p class="page-subtitle">Monthly financial statement of revenues, costs of goods sold, and operating profit.</p>
         </div>
         <div class="flex gap-2.5 flex-wrap items-center">
-          <button class="btn btn-secondary btn-sm" type="button" data-pnl-period="q1" aria-pressed="false">Q1 2026</button>
-          <button class="btn btn-secondary btn-sm" type="button" data-pnl-period="q2" aria-pressed="false">Q2 2026</button>
-          <button class="btn btn-primary btn-sm" type="button" data-pnl-period="ytd" aria-pressed="true">Year to Date (2026)</button>
-          <button class="btn btn-secondary btn-sm" aria-label="Export P and L Statement as PDF" onclick="PDFExport.exportReport()">Export PDF</button>
+          <select id="pnl-year-select" class="form-input form-select h-[34px] text-xs w-auto" aria-label="Select year">
+            <option value="2026" selected>2026</option>
+            <option value="2025">2025</option>
+            <option value="2024">2024</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" type="button" data-pnl-period="q1" aria-pressed="false">Q1</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-pnl-period="q2" aria-pressed="false">Q2</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-pnl-period="q3" aria-pressed="false">Q3</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-pnl-period="q4" aria-pressed="false">Q4</button>
+          <button class="btn btn-primary btn-sm" type="button" data-pnl-period="ytd" aria-pressed="true">Full Year</button>
+          <button class="btn btn-secondary btn-sm" type="button" aria-label="Export P and L Statement as CSV" onclick="exportPnlCsv()">Export CSV</button>
+          <button class="btn btn-secondary btn-sm" type="button" aria-label="Export P and L Statement as PDF" onclick="PDFExport.exportReport()">Export PDF</button>
         </div>
       </div>
 
@@ -40,28 +48,28 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Gross Sales</div>
-          <div id="pnl-gross-sales" class="text-[26px] font-extrabold text-[var(--text)] mt-1">$67,347.00</div>
-          <div class="trend-up text-[11px] mt-[2px]">● 12.5% increase</div>
+          <div id="pnl-gross-sales" class="text-[26px] font-extrabold text-[var(--text)] mt-1">0.00</div>
+          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Gross retail sales</div>
         </div>
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Net Sales Revenue</div>
-          <div id="pnl-revenue" class="text-[26px] font-extrabold text-[var(--text)] mt-1">$67,347.00</div>
+          <div id="pnl-revenue" class="text-[26px] font-extrabold text-[var(--text)] mt-1">0.00</div>
           <div class="text-[11px] text-[var(--muted)] mt-[2px]">Live database total</div>
         </div>
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Purchases &amp; COGS</div>
-          <div id="pnl-cogs" class="text-[26px] font-extrabold text-[#DC2626] mt-1">$34,107.00</div>
-          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Total purchase orders</div>
+          <div id="pnl-cogs" class="text-[26px] font-extrabold text-[#DC2626] mt-1">0.00</div>
+          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Cost of goods sold</div>
         </div>
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Operating Expenses</div>
-          <div id="pnl-expenses" class="text-[26px] font-extrabold text-[var(--warning)] mt-1">$33,240.00</div>
+          <div id="pnl-expenses" class="text-[26px] font-extrabold text-[var(--warning)] mt-1">0.00</div>
           <div class="text-[11px] text-[var(--muted)] mt-[2px]">Recorded expenses</div>
         </div>
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Net Operating Profit</div>
-          <div id="pnl-net" class="text-[26px] font-extrabold text-[var(--primary)] mt-1">$18,420.00</div>
-          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Revenue - Purchases - Expenses</div>
+          <div id="pnl-net" class="text-[26px] font-extrabold text-[var(--primary)] mt-1">0.00</div>
+          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Net revenue - COGS - expenses</div>
         </div>
       </div>
 
@@ -80,7 +88,7 @@
       <div class="card p-0 overflow-hidden">
         <div class="py-4 px-5 border-b border-[var(--border)] flex items-center justify-between">
           <h3 class="text-[15px] font-bold text-[var(--text)] mb-0">Detailed Income Statement</h3>
-          <span class="text-xs text-[var(--muted)]">All amounts in USD ($)</span>
+          <span id="pnl-currency-note" class="text-xs text-[var(--muted)]">All amounts in USD ($)</span>
         </div>
         <div class="overflow-x-auto">
           <table class="data-table">
@@ -88,98 +96,13 @@
               <tr>
                 <th>Account / Line Item</th>
                 <th>Category</th>
-                <th class="text-right">Jan - Apr</th>
-                <th class="text-right">May - Aug</th>
-                <th class="text-right">YTD Total</th>
-                <th class="text-right">% Revenue</th>
+                <th class="text-right">Amount</th>
+                <th class="text-right">% Gross Sales</th>
               </tr>
             </thead>
             <tbody id="pnl-table-body">
-              <!-- Revenue Section -->
-              <tr class="bg-[var(--background)]">
-                <td colspan="6" class="font-extrabold text-[var(--text)] text-sm">1. OPERATING REVENUE</td>
-              </tr>
               <tr>
-                <td class="pl-7 font-medium">Gross Retail Product Sales</td>
-                <td>Revenue</td>
-                <td class="text-right">$24,200.00</td>
-                <td class="text-right">$43,147.00</td>
-                <td class="text-right font-bold text-[var(--text)]">$67,347.00</td>
-                <td class="text-right font-semibold">100.0%</td>
-              </tr>
-              <tr>
-                <td class="pl-7 font-medium text-[var(--danger)]">Less: Sales Returns &amp; Discounts</td>
-                <td>Contra Revenue</td>
-                <td class="text-right text-[var(--danger)]">-$480.00</td>
-                <td class="text-right text-[var(--danger)]">-$940.00</td>
-                <td class="text-right font-bold text-[var(--danger)]">-$1,420.00</td>
-                <td class="text-right text-[var(--danger)]">-2.1%</td>
-              </tr>
-              <tr class="border-t border-[var(--border)] border-b-2 border-[var(--border)] font-bold">
-                <td class="pl-7 text-[var(--primary)]">Net Sales Revenue</td>
-                <td>Total Inflow</td>
-                <td class="text-right">$23,720.00</td>
-                <td class="text-right">$42,207.00</td>
-                <td class="text-right text-[var(--primary)]">$65,927.00</td>
-                <td class="text-right">97.9%</td>
-              </tr>
-
-              <!-- COGS Section -->
-              <tr class="bg-[var(--background)]">
-                <td colspan="6" class="font-extrabold text-[var(--text)] text-sm">2. COST OF GOODS SOLD (COGS)</td>
-              </tr>
-              <tr>
-                <td class="pl-7 font-medium">Inventory Purchase Costs</td>
-                <td>Cost of Sales</td>
-                <td class="text-right">$12,500.00</td>
-                <td class="text-right">$21,607.00</td>
-                <td class="text-right font-bold text-[var(--text)]">$34,107.00</td>
-                <td class="text-right">50.6%</td>
-              </tr>
-              <tr class="border-t border-[var(--border)] border-b-2 border-[var(--border)] font-bold">
-                <td class="pl-7 text-[var(--primary)]">GROSS PROFIT</td>
-                <td>Margin</td>
-                <td class="text-right">$11,220.00</td>
-                <td class="text-right">$20,600.00</td>
-                <td class="text-right text-[var(--primary)]">$31,820.00</td>
-                <td class="text-right">47.3%</td>
-              </tr>
-
-              <!-- Operating Expenses -->
-              <tr class="bg-[var(--background)]">
-                <td colspan="6" class="font-extrabold text-[var(--text)] text-sm">3. OPERATING EXPENSES</td>
-              </tr>
-              <tr>
-                <td class="pl-7 font-medium">Facility Rent &amp; Storage</td>
-                <td>Overhead</td>
-                <td class="text-right">$3,600.00</td>
-                <td class="text-right">$3,600.00</td>
-                <td class="text-right font-bold">$7,200.00</td>
-                <td class="text-right">10.7%</td>
-              </tr>
-              <tr>
-                <td class="pl-7 font-medium">Staff Payroll &amp; Benefits</td>
-                <td>Payroll</td>
-                <td class="text-right">$1,950.00</td>
-                <td class="text-right">$2,450.00</td>
-                <td class="text-right font-bold">$4,400.00</td>
-                <td class="text-right">6.5%</td>
-              </tr>
-              <tr>
-                <td class="pl-7 font-medium">Utilities, Freight &amp; Misc</td>
-                <td>Operations</td>
-                <td class="text-right">$820.00</td>
-                <td class="text-right">$980.00</td>
-                <td class="text-right font-bold">$1,800.00</td>
-                <td class="text-right">2.7%</td>
-              </tr>
-              <tr class="bg-[var(--primary-light)] font-extrabold text-[15px]">
-                <td class="text-[var(--primary)]">NET OPERATING PROFIT</td>
-                <td>Final Net</td>
-                <td class="text-right text-[var(--primary)]">$4,850.00</td>
-                <td class="text-right text-[var(--primary)]">$13,570.00</td>
-                <td class="text-right text-[var(--primary)]">$18,420.00</td>
-                <td class="text-right text-[var(--primary)]">27.3%</td>
+                <td colspan="4" class="text-center text-sm text-[var(--muted)] py-6">Loading income statement...</td>
               </tr>
             </tbody>
           </table>
@@ -243,41 +166,20 @@
   <script src="../assets/js/api.js"></script>
   <script src="../assets/js/app.js"></script>
   <script>
-    const pnlMonthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const pnlYear = 2026;
-    const pnlToday = new Date();
-    const pnlTodayKey = `${pnlToday.getFullYear()}-${String(pnlToday.getMonth() + 1).padStart(2, '0')}-${String(pnlToday.getDate()).padStart(2, '0')}`;
-    const pnlYtdEnd = pnlToday.getFullYear() === pnlYear ? pnlTodayKey : `${pnlYear}-12-31`;
-    const pnlPeriods = {
-      q1: { label: 'Q1 2026', startMonth: 0, endMonth: 2, startDate: '2026-01-01', endDate: '2026-03-31' },
-      q2: { label: 'Q2 2026', startMonth: 3, endMonth: 5, startDate: '2026-04-01', endDate: '2026-06-30' },
-      ytd: {
-        label: 'Year to Date (2026)',
-        startMonth: 0,
-        endMonth: Math.max(0, Number(pnlYtdEnd.slice(5, 7)) - 1),
-        startDate: '2026-01-01',
-        endDate: pnlYtdEnd,
-      },
-    };
     let activePnlPeriod = 'ytd';
-    let pnlRecords = null;
-
-    function pnlAmount(record, field) {
-      const amount = Number(record[field] || 0);
-      return Number.isFinite(amount) ? amount : 0;
-    }
-
-    function pnlDate(record) {
-      return String(record.date || record.created_at || '').slice(0, 10);
-    }
-
-    function pnlInPeriod(record, period) {
-      const date = pnlDate(record);
-      return date >= period.startDate && date <= period.endDate;
-    }
+    let activePnlYear = new Date().getFullYear();
+    let lastPnlData = null;
 
     function pnlMoney(value) {
-      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+      return typeof window.formatCurrency === 'function' ? window.formatCurrency(value) : `$${Number(value || 0).toFixed(2)}`;
+    }
+
+    function getPnlRange(year, period) {
+      if (period === 'q1') return { label: `Q1 ${year}`, from: `${year}-01-01`, to: `${year}-03-31`, startMonth: 0, endMonth: 2 };
+      if (period === 'q2') return { label: `Q2 ${year}`, from: `${year}-04-01`, to: `${year}-06-30`, startMonth: 3, endMonth: 5 };
+      if (period === 'q3') return { label: `Q3 ${year}`, from: `${year}-07-01`, to: `${year}-09-30`, startMonth: 6, endMonth: 8 };
+      if (period === 'q4') return { label: `Q4 ${year}`, from: `${year}-10-01`, to: `${year}-12-31`, startMonth: 9, endMonth: 11 };
+      return { label: `Full Year (${year})`, from: `${year}-01-01`, to: `${year}-12-31`, startMonth: 0, endMonth: 11 };
     }
 
     function pnlAppendSection(body, title) {
@@ -310,10 +212,32 @@
       body.appendChild(row);
     }
 
-    function pnlRenderTable(period, totals, expenseCategories) {
+    function renderProfitLoss(data) {
+      lastPnlData = data;
+      const range = getPnlRange(activePnlYear, activePnlPeriod);
+      const k = data.kpis || {};
+      const grossSales = Number(k.grossRevenue || 0);
+      const returnsTotal = Number(k.returnsTotal || 0);
+      const netSales = Number(k.netRevenue || 0);
+      const cogs = Number(k.cogs || 0);
+      const grossProfit = Number(k.grossProfit || 0);
+      const expensesTotal = Number(k.expensesTotal || 0);
+      const netProfit = Number(k.netProfit || 0);
+
+      document.getElementById('pnl-gross-sales').textContent = pnlMoney(grossSales);
+      document.getElementById('pnl-revenue').textContent = pnlMoney(netSales);
+      document.getElementById('pnl-cogs').textContent = pnlMoney(cogs);
+      document.getElementById('pnl-expenses').textContent = pnlMoney(expensesTotal);
+      document.getElementById('pnl-net').textContent = pnlMoney(netProfit);
+      document.getElementById('pnl-chart-title').textContent = `Revenue vs Cost & Expenses (${range.label})`;
+
+      const cfg = typeof window.getCurrencyConfig === 'function' ? window.getCurrencyConfig() : { currency: 'USD', symbol: '$' };
+      const noteEl = document.getElementById('pnl-currency-note');
+      if (noteEl) noteEl.textContent = `All amounts in ${cfg.currency} (${cfg.symbol})`;
+
       const head = document.getElementById('pnl-table-head');
       const body = document.getElementById('pnl-table-body');
-      const headings = ['Account / Line Item', 'Category', period.label, '% Gross Sales'];
+      const headings = ['Account / Line Item', 'Category', range.label, '% Gross Sales'];
       const headerRow = document.createElement('tr');
       headings.forEach((heading, index) => {
         const cell = document.createElement('th');
@@ -325,106 +249,37 @@
       body.replaceChildren();
 
       pnlAppendSection(body, '1. OPERATING REVENUE');
-      pnlAppendRow(body, 'Gross Retail Product Sales', 'Revenue', totals.grossSales, totals.grossSales);
-      pnlAppendRow(body, 'Less: Discounts', 'Contra Revenue', -totals.discounts, totals.grossSales);
-      pnlAppendRow(body, 'Less: Sales Returns', 'Contra Revenue', -totals.returns, totals.grossSales);
-      pnlAppendRow(body, 'Net Sales Revenue', 'Total Inflow', totals.netSales, totals.grossSales, { highlight: true });
+      pnlAppendRow(body, 'Gross Retail Product Sales', 'Revenue', grossSales, grossSales);
+      pnlAppendRow(body, 'Less: Sales Returns', 'Contra Revenue', -returnsTotal, grossSales);
+      pnlAppendRow(body, 'Net Sales Revenue', 'Total Inflow', netSales, grossSales, { highlight: true });
 
       pnlAppendSection(body, '2. COST OF GOODS SOLD (COGS)');
-      pnlAppendRow(body, 'Inventory Purchase Costs', 'Cost of Sales', totals.purchases, totals.grossSales);
-      pnlAppendRow(body, 'GROSS PROFIT', 'Margin', totals.grossProfit, totals.grossSales, { highlight: true });
+      pnlAppendRow(body, 'Cost of Goods Sold', 'Cost of Sales', cogs, grossSales);
+      pnlAppendRow(body, 'GROSS PROFIT', 'Margin', grossProfit, grossSales, { highlight: true });
 
       pnlAppendSection(body, '3. OPERATING EXPENSES');
-      expenseCategories.forEach(([category, amount]) => {
-        pnlAppendRow(body, category, 'Operating Expense', amount, totals.grossSales);
-      });
-      pnlAppendRow(body, 'Total Operating Expenses', 'Operating Expenses', totals.expenses, totals.grossSales);
-      pnlAppendRow(body, 'NET OPERATING PROFIT', 'Final Net', totals.netProfit, totals.grossSales, { highlight: true });
-    }
-
-    function pnlUpdateReport() {
-      if (!pnlRecords) return;
-      const period = pnlPeriods[activePnlPeriod];
-      const sales = pnlRecords.sales.filter(record => pnlInPeriod(record, period));
-      const purchases = pnlRecords.purchases.filter(record => pnlInPeriod(record, period));
-      const expenses = pnlRecords.expenses.filter(record => pnlInPeriod(record, period));
-      const returns = pnlRecords.returns.filter(record => pnlInPeriod(record, period));
-
-      const grossSales = sales.reduce((total, record) => total + pnlAmount(record, 'subtotal'), 0);
-      const discounts = sales.reduce((total, record) => total + pnlAmount(record, 'discount'), 0);
-      const returnAmount = returns.reduce((total, record) => total + pnlAmount(record, 'refund_amount'), 0);
-      const netSales = grossSales - discounts - returnAmount;
-      const purchaseTotal = purchases.reduce((total, record) => total + pnlAmount(record, 'total'), 0);
-      const expenseTotal = expenses.reduce((total, record) => total + pnlAmount(record, 'amount'), 0);
-      const grossProfit = netSales - purchaseTotal;
-      const netProfit = grossProfit - expenseTotal;
-      const totals = {
-        grossSales,
-        discounts,
-        returns: returnAmount,
-        netSales,
-        purchases: purchaseTotal,
-        grossProfit,
-        expenses: expenseTotal,
-        netProfit,
-      };
-
-      document.getElementById('pnl-gross-sales').textContent = pnlMoney(grossSales);
-      document.getElementById('pnl-revenue').textContent = pnlMoney(netSales);
-      document.getElementById('pnl-cogs').textContent = pnlMoney(purchaseTotal);
-      document.getElementById('pnl-expenses').textContent = pnlMoney(expenseTotal);
-      document.getElementById('pnl-net').textContent = pnlMoney(netProfit);
-      document.getElementById('pnl-chart-title').textContent = `Revenue vs Cost & Expenses (${period.label})`;
-
-      const categoryTotals = new Map();
-      expenses.forEach((record) => {
-        const category = String(record.category || 'Other');
-        categoryTotals.set(category, (categoryTotals.get(category) || 0) + pnlAmount(record, 'amount'));
-      });
-      pnlRenderTable(
-        period,
-        totals,
-        Array.from(categoryTotals.entries()).sort((left, right) => right[1] - left[1])
-      );
+      const expCats = Array.isArray(data.expensesByCategory) ? data.expensesByCategory : [];
+      if (expCats.length === 0) {
+        pnlAppendRow(body, 'No operating expenses recorded', 'Operating Expense', 0, grossSales);
+      } else {
+        expCats.forEach(item => {
+          pnlAppendRow(body, item.category || 'Other', 'Operating Expense', Number(item.amount || 0), grossSales);
+        });
+      }
+      pnlAppendRow(body, 'Total Operating Expenses', 'Operating Expenses', expensesTotal, grossSales);
+      pnlAppendRow(body, 'NET OPERATING PROFIT', 'Final Net', netProfit, grossSales, { highlight: true });
 
       if (window.pnlChartInstance) {
-        const monthly = Array.from({ length: 12 }, () => ({
-          sales: 0,
-          discounts: 0,
-          returns: 0,
-          purchases: 0,
-          expenses: 0,
-        }));
-        const addMonthly = (records, field, target) => {
-          records.forEach((record) => {
-            const date = pnlDate(record);
-            if (!date.startsWith(`${pnlYear}-`)) return;
-            const month = Number(date.slice(5, 7)) - 1;
-            if (month >= period.startMonth && month <= period.endMonth) {
-              monthly[month][target] += pnlAmount(record, field);
-            }
-          });
-        };
-        addMonthly(pnlRecords.sales, 'subtotal', 'sales');
-        addMonthly(pnlRecords.sales, 'discount', 'discounts');
-        addMonthly(pnlRecords.purchases, 'total', 'purchases');
-        addMonthly(pnlRecords.expenses, 'amount', 'expenses');
-        addMonthly(pnlRecords.returns, 'refund_amount', 'returns');
-
-        const months = pnlMonthNames.slice(period.startMonth, period.endMonth + 1);
-        window.pnlChartInstance.data.labels = months;
-        window.pnlChartInstance.data.datasets[0].data = months.map((_, index) => monthly[period.startMonth + index].sales);
-        window.pnlChartInstance.data.datasets[1].data = months.map((_, index) => monthly[period.startMonth + index].purchases);
-        window.pnlChartInstance.data.datasets[2].data = months.map((_, index) => {
-          const month = monthly[period.startMonth + index];
-          return month.sales - month.discounts - month.returns - month.purchases - month.expenses;
+        const monthly = Array.isArray(data.monthly) ? data.monthly : [];
+        const filtered = monthly.filter(m => {
+          const idx = Number(m.month_num || 1) - 1;
+          return idx >= range.startMonth && idx <= range.endMonth;
         });
-        try {
-          window.pnlChartInstance.update();
-        } catch (error) {
-          console.error('Unable to update the profit and loss chart:', error);
-          Toast.error(`Unable to update report chart: ${error.message}`, 'Chart Failed');
-        }
+        window.pnlChartInstance.data.labels = filtered.map(m => m.label);
+        window.pnlChartInstance.data.datasets[0].data = filtered.map(m => Number(m.revenue || 0));
+        window.pnlChartInstance.data.datasets[1].data = filtered.map(m => Number(m.cogs || 0));
+        window.pnlChartInstance.data.datasets[2].data = filtered.map(m => Number(m.netProfit || 0));
+        window.pnlChartInstance.update();
       }
 
       document.querySelectorAll('[data-pnl-period]').forEach((button) => {
@@ -435,41 +290,73 @@
       });
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      document.querySelectorAll('[data-pnl-period]').forEach((button) => {
-        button.addEventListener('click', () => {
-          activePnlPeriod = button.dataset.pnlPeriod;
-          pnlUpdateReport();
-        });
-      });
-
+    async function loadProfitLossReport() {
       if (!window.InvenzaAPI) {
         Toast.error('The report data service is unavailable.', 'Report Failed');
         return;
       }
-
       try {
-        const [salesRes, purchasesRes, expensesRes, returnsRes] = await Promise.all([
-          InvenzaAPI.getSales(),
-          InvenzaAPI.getPurchases(),
-          InvenzaAPI.getExpenses(),
-          InvenzaAPI.getSalesReturns(),
-        ]);
-        if (![salesRes, purchasesRes, expensesRes, returnsRes].every(response => response && response.success && Array.isArray(response.data))) {
-          throw new Error('The server returned incomplete profit and loss data.');
+        await InvenzaAPI.getSettings().catch(() => null);
+        const range = getPnlRange(activePnlYear, activePnlPeriod);
+        const res = await InvenzaAPI.getProfitLossReport({ year: activePnlYear, from: range.from, to: range.to });
+        if (!res || !res.success || !res.data) {
+          throw new Error(res?.error || 'Invalid profit and loss response');
         }
-
-        pnlRecords = {
-          sales: salesRes.data,
-          purchases: purchasesRes.data,
-          expenses: expensesRes.data,
-          returns: returnsRes.data,
-        };
-        pnlUpdateReport();
+        renderProfitLoss(res.data);
       } catch (error) {
         console.error('Unable to load profit and loss report data:', error);
         Toast.error(`Unable to load report data: ${error.message}`, 'Report Failed');
       }
+    }
+
+    function exportPnlCsv() {
+      if (!lastPnlData) {
+        Toast.warning('No P&L data loaded to export.', 'Export CSV');
+        return;
+      }
+      const k = lastPnlData.kpis || {};
+      const rows = [
+        ['Line Item', 'Amount'],
+        ['Gross Revenue', Number(k.grossRevenue || 0).toFixed(2)],
+        ['Returns', Number(k.returnsTotal || 0).toFixed(2)],
+        ['Net Revenue', Number(k.netRevenue || 0).toFixed(2)],
+        ['COGS', Number(k.cogs || 0).toFixed(2)],
+        ['Gross Profit', Number(k.grossProfit || 0).toFixed(2)],
+        ['Operating Expenses', Number(k.expensesTotal || 0).toFixed(2)],
+        ['Net Profit', Number(k.netProfit || 0).toFixed(2)],
+      ];
+      downloadCSV(`profit-loss-${activePnlYear}-${activePnlPeriod}.csv`, rows);
+      Toast.success('Profit & Loss statement exported to CSV.', 'Export Complete');
+    }
+
+    window.addEventListener('invenza:currency-changed', () => {
+      if (lastPnlData) renderProfitLoss(lastPnlData);
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const yearSel = document.getElementById('pnl-year-select');
+      if (yearSel) {
+        if (!Array.from(yearSel.options).some(o => Number(o.value) === activePnlYear)) {
+          const opt = document.createElement('option');
+          opt.value = String(activePnlYear);
+          opt.textContent = String(activePnlYear);
+          yearSel.prepend(opt);
+        }
+        yearSel.value = String(activePnlYear);
+        yearSel.addEventListener('change', () => {
+          activePnlYear = Number(yearSel.value) || new Date().getFullYear();
+          loadProfitLossReport();
+        });
+      }
+
+      document.querySelectorAll('[data-pnl-period]').forEach((button) => {
+        button.addEventListener('click', () => {
+          activePnlPeriod = button.dataset.pnlPeriod;
+          loadProfitLossReport();
+        });
+      });
+
+      loadProfitLossReport();
     });
   </script>
   <script src="../node_modules/jspdf/dist/jspdf.umd.min.js"></script>

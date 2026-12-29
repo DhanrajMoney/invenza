@@ -6,11 +6,15 @@ const { query } = require('../db');
 router.get('/', async (req, res) => {
   try {
     const result = await query(`
-      SELECT c.*, 
-             COUNT(s.id)::int as total_orders
+      SELECT c.*,
+             COALESCE(s.total_orders, 0)::int AS total_orders
       FROM customers c
-      LEFT JOIN sales s ON c.id = s.customer_id
-      GROUP BY c.id
+      LEFT JOIN (
+        SELECT customer_id, COUNT(*)::int AS total_orders
+        FROM sales
+        WHERE customer_id IS NOT NULL
+        GROUP BY customer_id
+      ) s ON c.id = s.customer_id
       ORDER BY c.id ASC
     `);
     res.json({

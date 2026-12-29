@@ -57,8 +57,8 @@ function renderProductRow(p) {
       <td style="font-size:13px;color:var(--text);">${p.category}</td>
       <td>${getStockBadge(p.stock, p.minStock)}</td>
       <td style="font-size:13px;color:var(--text);">${p.stock}</td>
-      <td style="font-size:13px;color:var(--text);">$${p.purchasePrice.toFixed(2)}</td>
-      <td style="font-size:13px;font-weight:600;color:var(--primary);">$${p.sellingPrice.toFixed(2)}</td>
+      <td style="font-size:13px;color:var(--text);">${typeof formatCurrency === 'function' ? formatCurrency(p.purchasePrice) : `$${p.purchasePrice.toFixed(2)}`}</td>
+      <td style="font-size:13px;font-weight:600;color:var(--primary);">${typeof formatCurrency === 'function' ? formatCurrency(p.sellingPrice) : `$${p.sellingPrice.toFixed(2)}`}</td>
       <td><span class="badge ${p.status === 'Active' ? 'badge-success' : 'badge-gray'}">${p.status}</span></td>
       <td style="font-size:12px;color:var(--muted);">${p.created}</td>
       <td>

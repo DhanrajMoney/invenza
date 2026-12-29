@@ -29,7 +29,8 @@
           <p class="page-subtitle">Real-time stock valuation, turnover velocity, and reorder alerts.</p>
         </div>
         <div class="flex gap-2.5 flex-wrap">
-          <button class="btn btn-secondary btn-sm" aria-label="Export inventory valuation as PDF" onclick="PDFExport.exportReport()">Export Valuation PDF</button>
+          <button class="btn btn-secondary btn-sm" type="button" aria-label="Export inventory valuation as CSV" onclick="exportInventoryCsv()">Export CSV</button>
+          <button class="btn btn-secondary btn-sm" type="button" aria-label="Export inventory valuation as PDF" onclick="PDFExport.exportReport()">Export Valuation PDF</button>
         </div>
       </div>
 
@@ -37,22 +38,22 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Total Stock Valuation</div>
-          <div class="text-[26px] font-extrabold text-[var(--text)] mt-1">$48,290.00</div>
-          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Cost valuation base</div>
+          <div id="ir-kpi-cost" class="text-[26px] font-extrabold text-[var(--text)] mt-1">$0.00</div>
+          <div id="ir-kpi-cost-sub" class="text-[11px] text-[var(--muted)] mt-[2px]">Cost valuation base</div>
         </div>
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Potential Retail Value</div>
-          <div class="text-[26px] font-extrabold text-[var(--primary)] mt-1">$86,410.00</div>
-          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Expected gross margin $38.1K</div>
+          <div id="ir-kpi-retail" class="text-[26px] font-extrabold text-[var(--primary)] mt-1">$0.00</div>
+          <div id="ir-kpi-retail-sub" class="text-[11px] text-[var(--muted)] mt-[2px]">Expected gross margin $0.00</div>
         </div>
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Low Stock Items</div>
-          <div class="text-[26px] font-extrabold text-[var(--warning)] mt-1">5 <span class="text-[13px] font-medium text-[var(--muted)]">SKUs</span></div>
+          <div id="ir-kpi-low" class="text-[26px] font-extrabold text-[var(--warning)] mt-1">0 <span class="text-[13px] font-medium text-[var(--muted)]">SKUs</span></div>
           <div class="text-[11px] text-[var(--muted)] mt-[2px]">Below safety threshold</div>
         </div>
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Out of Stock</div>
-          <div class="text-[26px] font-extrabold text-[var(--danger)] mt-1">1 <span class="text-[13px] font-medium text-[var(--muted)]">SKU</span></div>
+          <div id="ir-kpi-out" class="text-[26px] font-extrabold text-[var(--danger)] mt-1">0 <span class="text-[13px] font-medium text-[var(--muted)]">SKUs</span></div>
           <div class="text-[11px] text-[var(--muted)] mt-[2px]">Immediate reorder needed</div>
         </div>
       </div>
@@ -76,10 +77,8 @@
               <canvas id="stockHealthChart"></canvas>
             </div>
           </div>
-          <div class="flex justify-around border-t border-[var(--border)] pt-3 mt-3 text-xs">
-            <span class="text-[#22B573] font-semibold">● Healthy (73%)</span>
-            <span class="text-[var(--warning)] font-semibold">● Low Stock (20%)</span>
-            <span class="text-[var(--danger)] font-semibold">● Out (7%)</span>
+          <div id="ir-health-legend" class="flex justify-around border-t border-[var(--border)] pt-3 mt-3 text-xs">
+            <span class="text-[var(--muted)]">Loading...</span>
           </div>
         </div>
       </div>
@@ -105,46 +104,7 @@
               </tr>
             </thead>
             <tbody id="inv-report-tbody">
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Wireless Mouse Pro</td>
-                <td class="font-mono text-xs text-[var(--muted)]">WM-001</td>
-                <td>Electronics</td>
-                <td class="font-bold">45</td>
-                <td>10</td>
-                <td>$15.00</td>
-                <td class="font-bold text-[var(--text)]">$675.00</td>
-                <td><span class="badge badge-success">Optimal Stock</span></td>
-              </tr>
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Mechanical Keyboard</td>
-                <td class="font-mono text-xs text-[var(--muted)]">MK-002</td>
-                <td>Electronics</td>
-                <td class="font-bold">23</td>
-                <td>10</td>
-                <td>$55.00</td>
-                <td class="font-bold text-[var(--text)]">$1,265.00</td>
-                <td><span class="badge badge-success">Optimal Stock</span></td>
-              </tr>
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Laptop Stand</td>
-                <td class="font-mono text-xs text-[var(--muted)]">LS-004</td>
-                <td>Accessories</td>
-                <td class="font-bold text-[var(--warning)]">3</td>
-                <td>10</td>
-                <td>$22.00</td>
-                <td class="font-bold text-[var(--text)]">$66.00</td>
-                <td><span class="badge badge-warning">Low Stock</span></td>
-              </tr>
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Bluetooth Speaker</td>
-                <td class="font-mono text-xs text-[var(--muted)]">BS-005</td>
-                <td>Electronics</td>
-                <td class="font-bold text-[var(--danger)]">0</td>
-                <td>5</td>
-                <td>$45.00</td>
-                <td class="font-bold text-[var(--text)]">$0.00</td>
-                <td><span class="badge badge-danger">Out of Stock</span></td>
-              </tr>
+              <tr><td colspan="8" class="text-center text-sm text-[var(--muted)] py-6">Loading inventory data...</td></tr>
             </tbody>
           </table>
         </div>
@@ -161,17 +121,24 @@
   <script>
     window.BASE_PATH = '../';
     window.CURRENT_PAGE = 'inventory-report';
+    let categoryChart = null;
+    let healthChart = null;
+    let lastInventoryData = null;
 
-    document.addEventListener('DOMContentLoaded', () => {
-      const ctxCat = document.getElementById('categoryValuationChart').getContext('2d');
-      if (ctxCat) {
-        new Chart(ctxCat, {
+    function fmtMoney(v) {
+      return typeof window.formatCurrency === 'function' ? window.formatCurrency(v) : `$${Number(v || 0).toFixed(2)}`;
+    }
+
+    function initInventoryCharts() {
+      const ctxCat = document.getElementById('categoryValuationChart');
+      if (ctxCat && window.Chart) {
+        categoryChart = new Chart(ctxCat.getContext('2d'), {
           type: 'bar',
           data: {
-            labels: ['Electronics', 'Accessories', 'Furniture', 'Stationery', 'Packaging'],
+            labels: [],
             datasets: [{
-              label: 'Valuation ($)',
-              data: [26400, 11200, 7800, 1890, 1000],
+              label: 'Cost Valuation',
+              data: [],
               backgroundColor: '#22B573',
               borderRadius: 6
             }]
@@ -188,14 +155,14 @@
         });
       }
 
-      const ctxHealth = document.getElementById('stockHealthChart').getContext('2d');
-      if (ctxHealth) {
-        new Chart(ctxHealth, {
+      const ctxHealth = document.getElementById('stockHealthChart');
+      if (ctxHealth && window.Chart) {
+        healthChart = new Chart(ctxHealth.getContext('2d'), {
           type: 'doughnut',
           data: {
             labels: ['Healthy', 'Low Stock', 'Out of Stock'],
             datasets: [{
-              data: [11, 3, 1],
+              data: [0, 0, 0],
               backgroundColor: ['#22B573', '#F59E0B', '#EF4444'],
               borderWidth: 0
             }]
@@ -208,46 +175,107 @@
           }
         });
       }
-    });
-  </script>
-  <script>
-    document.addEventListener('DOMContentLoaded', async () => {
-      if (!window.InvenzaAPI) return;
-      try {
-        const res = await InvenzaAPI.getProducts();
-        if (res && res.success && res.data.length > 0) {
-          const products = res.data;
-          const tbody = document.getElementById('inv-report-tbody');
-          if (tbody) {
-            tbody.innerHTML = products.map(p => {
-              const val = Number(p.stock || 0) * Number(p.purchase_price || 0);
-              const badge = p.stock <= 0 ? '<span class="badge badge-danger">Out of Stock</span>'
-                : p.stock <= p.min_stock ? '<span class="badge badge-warning">Low Stock</span>'
-                : '<span class="badge badge-success">Optimal Stock</span>';
-              return `
-                <tr>
-                  <td class="font-semibold text-[var(--text)]">${p.name}</td>
-                  <td class="font-mono text-xs text-[var(--muted)]">${p.sku}</td>
-                  <td>${p.category}</td>
-                  <td class="font-bold">${p.stock}</td>
-                  <td>${p.min_stock}</td>
-                  <td>$${Number(p.purchase_price || 0).toFixed(2)}</td>
-                  <td class="font-bold text-[var(--text)]">$${val.toFixed(2)}</td>
-                  <td>${badge}</td>
-                </tr>
-              `;
-            }).join('');
-          }
-          const lowCount = products.filter(p => p.stock > 0 && p.stock <= p.min_stock).length;
-          const outCount = products.filter(p => p.stock <= 0).length;
-          const totalVal = products.reduce((s, p) => s + Number(p.stock || 0) * Number(p.purchase_price || 0), 0);
-          const cards = document.querySelectorAll('.grid .card .text-\\[26px\\]');
-          if (cards[0]) cards[0].textContent = `$${totalVal.toFixed(2)}`;
-          if (cards[1]) cards[1].innerHTML = `${products.length} <span class="text-[13px] font-medium text-[var(--muted)]">SKUs</span>`;
-          if (cards[2]) cards[2].innerHTML = `${lowCount} <span class="text-[13px] font-medium text-[var(--muted)]">SKUs</span>`;
-          if (cards[3]) cards[3].innerHTML = `${outCount} <span class="text-[13px] font-medium text-[var(--muted)]">SKU</span>`;
+    }
+
+    function renderInventoryReport(data) {
+      lastInventoryData = data;
+      const k = data.kpis || {};
+      document.getElementById('ir-kpi-cost').textContent = fmtMoney(k.costValuation || 0);
+      document.getElementById('ir-kpi-cost-sub').textContent = `${k.skuCount || 0} SKUs | ${k.totalUnits || 0} units`;
+      document.getElementById('ir-kpi-retail').textContent = fmtMoney(k.retailValuation || 0);
+      document.getElementById('ir-kpi-retail-sub').textContent = `Potential margin ${fmtMoney(k.potentialProfit || 0)}`;
+      document.getElementById('ir-kpi-low').innerHTML = `${k.lowStockCount || 0} <span class="text-[13px] font-medium text-[var(--muted)]">SKUs</span>`;
+      document.getElementById('ir-kpi-out').innerHTML = `${k.outOfStockCount || 0} <span class="text-[13px] font-medium text-[var(--muted)]">SKUs</span>`;
+
+      const cats = Array.isArray(data.categoryValuation) ? data.categoryValuation : [];
+      if (categoryChart) {
+        categoryChart.data.labels = cats.map(c => c.category || 'Uncategorized');
+        categoryChart.data.datasets[0].data = cats.map(c => Number(c.cost_value || 0));
+        categoryChart.update();
+      }
+
+      const h = data.stockHealth || {};
+      const healthy = Number(h.healthy || 0);
+      const low = Number(h.lowStock || 0);
+      const out = Number(h.outOfStock || 0);
+      const totalHealth = healthy + low + out;
+      if (healthChart) {
+        healthChart.data.datasets[0].data = [healthy, low, out];
+        healthChart.update();
+      }
+      const legendEl = document.getElementById('ir-health-legend');
+      if (legendEl) {
+        const pct = (n) => (totalHealth > 0 ? Math.round((n / totalHealth) * 100) : 0);
+        legendEl.innerHTML = `
+          <span class="text-[#22B573] font-semibold">● Healthy (${pct(healthy)}%)</span>
+          <span class="text-[var(--warning)] font-semibold">● Low (${pct(low)}%)</span>
+          <span class="text-[var(--danger)] font-semibold">● Out (${pct(out)}%)</span>
+        `;
+      }
+
+      const tbody = document.getElementById('inv-report-tbody');
+      const products = Array.isArray(data.products) ? data.products : [];
+      if (tbody) {
+        if (products.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="text-center text-sm text-[var(--muted)] py-6">No products found in inventory.</td></tr>';
+        } else {
+          tbody.innerHTML = products.map(p => {
+            const stock = Number(p.stock || 0);
+            const minStock = Number(p.min_stock || 0);
+            const badge = stock <= 0 ? '<span class="badge badge-danger">Out of Stock</span>'
+              : stock <= minStock ? '<span class="badge badge-warning">Low Stock</span>'
+              : '<span class="badge badge-success">Optimal Stock</span>';
+            return `
+              <tr>
+                <td class="font-semibold text-[var(--text)]">${escapeHTML(p.name)}</td>
+                <td class="font-mono text-xs text-[var(--muted)]">${escapeHTML(p.sku || '—')}</td>
+                <td>${escapeHTML(p.category || '—')}</td>
+                <td class="font-bold">${stock}</td>
+                <td>${minStock}</td>
+                <td>${fmtMoney(p.purchase_price || 0)}</td>
+                <td class="font-bold text-[var(--text)]">${fmtMoney(p.cost_value || 0)}</td>
+                <td>${badge}</td>
+              </tr>
+            `;
+          }).join('');
         }
-      } catch (e) {}
+      }
+    }
+
+    function exportInventoryCsv() {
+      const rows = [['Product', 'SKU', 'Category', 'In Hand', 'Min Stock', 'Cost Price', 'Cost Valuation']];
+      (lastInventoryData?.products || []).forEach(p => {
+        rows.push([p.name, p.sku || '', p.category || '', Number(p.stock || 0), Number(p.min_stock || 0), Number(p.purchase_price || 0).toFixed(2), Number(p.cost_value || 0).toFixed(2)]);
+      });
+      if (rows.length === 1) {
+        Toast.warning('No inventory rows available to export.', 'Export CSV');
+        return;
+      }
+      downloadCSV(`inventory-report-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+      Toast.success('Inventory report exported to CSV.', 'Export Complete');
+    }
+
+    window.addEventListener('invenza:currency-changed', () => {
+      if (lastInventoryData) renderInventoryReport(lastInventoryData);
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      initInventoryCharts();
+      if (!window.InvenzaAPI) {
+        Toast.error('The report data service is unavailable.', 'Report Failed');
+        return;
+      }
+      try {
+        await InvenzaAPI.getSettings().catch(() => null);
+        const res = await InvenzaAPI.getInventoryReport();
+        if (!res || !res.success || !res.data) {
+          throw new Error(res?.error || 'Invalid inventory report response');
+        }
+        renderInventoryReport(res.data);
+      } catch (err) {
+        console.error('Failed to load inventory report:', err);
+        Toast.error(err.message || 'Unable to load inventory report.', 'Report Failed');
+      }
     });
   </script>
   <script src="../assets/js/chart.min.js"></script>

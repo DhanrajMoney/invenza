@@ -29,10 +29,12 @@
           <p class="page-subtitle">Historical sales trajectory, channel distributions, and product velocity.</p>
         </div>
         <div class="flex gap-2.5 flex-wrap items-center">
-          <button class="btn btn-secondary btn-sm" onclick="switchSalesReportPeriod(this)">Daily</button>
-          <button class="btn btn-secondary btn-sm" onclick="switchSalesReportPeriod(this)">Weekly</button>
-          <button class="btn btn-primary btn-sm" onclick="switchSalesReportPeriod(this)">Monthly (2026)</button>
-          <button class="btn btn-secondary btn-sm" aria-label="Export sales report as PDF" onclick="exportSalesReportPdf()">
+          <button class="btn btn-secondary btn-sm" type="button" data-sales-period="week" onclick="switchSalesReportPeriod(this, 'week')">Weekly</button>
+          <button class="btn btn-primary btn-sm" type="button" data-sales-period="month" onclick="switchSalesReportPeriod(this, 'month')">Monthly</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-sales-period="quarter" onclick="switchSalesReportPeriod(this, 'quarter')">Quarterly</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-sales-period="all" onclick="switchSalesReportPeriod(this, 'all')">All Time</button>
+          <button class="btn btn-secondary btn-sm" type="button" aria-label="Export sales report as CSV" onclick="exportSalesReportCsv()">Export CSV</button>
+          <button class="btn btn-secondary btn-sm" type="button" aria-label="Export sales report as PDF" onclick="exportSalesReportPdf()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Export PDF
           </button>
@@ -42,24 +44,24 @@
       <!-- KPI Summary Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="card p-4">
-          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Gross Revenue</div>
-          <div class="text-[26px] font-extrabold text-[var(--text)] mt-1">$67,347.00</div>
-          <div class="trend-up text-[11px] mt-[2px]">● +14.2% vs previous period</div>
+          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Net Revenue</div>
+          <div id="sr-kpi-revenue" class="text-[26px] font-extrabold text-[var(--text)] mt-1">$0.00</div>
+          <div id="sr-kpi-revenue-sub" class="text-[11px] text-[var(--muted)] mt-[2px]">Gross less returns</div>
         </div>
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Total Orders</div>
-          <div class="text-[26px] font-extrabold text-[var(--primary)] mt-1">786</div>
-          <div class="trend-up text-[11px] mt-[2px]">● +8.5% order volume</div>
+          <div id="sr-kpi-orders" class="text-[26px] font-extrabold text-[var(--primary)] mt-1">0</div>
+          <div id="sr-kpi-orders-sub" class="text-[11px] text-[var(--muted)] mt-[2px]">Completed sales</div>
         </div>
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Avg Order Value</div>
-          <div class="text-[26px] font-extrabold text-[var(--text)] mt-1">$85.68</div>
-          <div class="trend-up text-[11px] mt-[2px]">● +$4.20 per basket</div>
+          <div id="sr-kpi-avg" class="text-[26px] font-extrabold text-[var(--text)] mt-1">$0.00</div>
+          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Per order average</div>
         </div>
         <div class="card p-4">
-          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Discounts Given</div>
-          <div class="text-[26px] font-extrabold text-[var(--warning)] mt-1">$1,420.00</div>
-          <div class="text-[11px] text-[var(--muted)] mt-[2px]">2.1% promo rate</div>
+          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Discounts &amp; Tax</div>
+          <div id="sr-kpi-discounts" class="text-[26px] font-extrabold text-[var(--warning)] mt-1">$0.00</div>
+          <div id="sr-kpi-tax-sub" class="text-[11px] text-[var(--muted)] mt-[2px]">Tax: $0.00</div>
         </div>
       </div>
 
@@ -69,8 +71,8 @@
         <!-- Revenue Trend (2 cols) -->
         <div class="card lg:col-span-2">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-[15px] font-bold text-[var(--text)] mb-0">Revenue &amp; Gross Margin</h3>
-            <span class="badge badge-info">Monthly Breakdown</span>
+            <h3 class="text-[15px] font-bold text-[var(--text)] mb-0">Sales Revenue Trend</h3>
+            <span id="sr-period-badge" class="badge badge-info">Monthly Breakdown</span>
           </div>
           <div class="h-[250px]">
             <canvas id="salesReportChart"></canvas>
@@ -85,10 +87,8 @@
               <canvas id="paymentMethodChart"></canvas>
             </div>
           </div>
-          <div class="flex justify-around border-t border-[var(--border)] pt-3 mt-3 text-xs">
-            <span class="text-[#22B573] font-semibold">● Credit Card (52%)</span>
-            <span class="text-[#3B82F6] font-semibold">● Cash (30%)</span>
-            <span class="text-[#8B5CF6] font-semibold">● Wire (18%)</span>
+          <div id="sr-payment-legend" class="flex flex-wrap justify-around border-t border-[var(--border)] pt-3 mt-3 text-xs gap-2">
+            <span class="text-[var(--muted)]">Loading...</span>
           </div>
         </div>
 
@@ -108,48 +108,11 @@
                 <th>SKU</th>
                 <th>Category</th>
                 <th>Units Sold</th>
-                <th>Unit Price</th>
-                <th>Total Revenue</th>
-                <th>Profit Margin</th>
+                <th class="text-right">Total Revenue</th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Wireless Mouse Pro</td>
-                <td class="font-mono text-xs text-[var(--muted)]">WM-001</td>
-                <td>Electronics</td>
-                <td class="font-bold">184</td>
-                <td>$29.99</td>
-                <td class="font-bold text-[var(--primary)]">$5,518.16</td>
-                <td><span class="badge badge-success">49.9%</span></td>
-              </tr>
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Mechanical Keyboard</td>
-                <td class="font-mono text-xs text-[var(--muted)]">MK-002</td>
-                <td>Electronics</td>
-                <td class="font-bold">122</td>
-                <td>$89.99</td>
-                <td class="font-bold text-[var(--primary)]">$10,978.78</td>
-                <td><span class="badge badge-success">38.8%</span></td>
-              </tr>
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Wireless Headphones</td>
-                <td class="font-mono text-xs text-[var(--muted)]">WH-009</td>
-                <td>Electronics</td>
-                <td class="font-bold">94</td>
-                <td>$149.99</td>
-                <td class="font-bold text-[var(--primary)]">$14,099.06</td>
-                <td><span class="badge badge-success">40.0%</span></td>
-              </tr>
-              <tr>
-                <td class="font-semibold text-[var(--text)]">USB-C Hub (7-in-1)</td>
-                <td class="font-mono text-xs text-[var(--muted)]">UH-003</td>
-                <td>Electronics</td>
-                <td class="font-bold">88</td>
-                <td>$49.99</td>
-                <td class="font-bold text-[var(--primary)]">$4,399.12</td>
-                <td><span class="badge badge-success">49.9%</span></td>
-              </tr>
+            <tbody id="sr-top-products-tbody">
+              <tr><td colspan="5" class="text-center text-sm text-[var(--muted)] py-6">Loading sales data...</td></tr>
             </tbody>
           </table>
         </div>
@@ -167,35 +130,31 @@
   <script>
     window.BASE_PATH = '../';
     window.CURRENT_PAGE = 'sales-report';
+    let salesTrendChart = null;
+    let paymentChart = null;
+    let currentSalesPeriod = 'month';
+    let lastSalesReportData = null;
 
-    document.addEventListener('DOMContentLoaded', () => {
-      // Sales Report Line/Bar Chart
-      const ctx = document.getElementById('salesReportChart').getContext('2d');
-      if (ctx) {
-        new Chart(ctx, {
+    function fmtMoney(v) {
+      return typeof window.formatCurrency === 'function' ? window.formatCurrency(v) : `$${Number(v || 0).toFixed(2)}`;
+    }
+
+    function initSalesCharts() {
+      const trendEl = document.getElementById('salesReportChart');
+      if (trendEl && window.Chart) {
+        salesTrendChart = new Chart(trendEl.getContext('2d'), {
           type: 'line',
           data: {
-            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'],
-            datasets: [
-              {
-                label: 'Gross Sales ($)',
-                data: [4200, 5800, 6400, 7800, 8900, 9400, 11200, 13647],
-                borderColor: '#22B573',
-                backgroundColor: 'rgba(34, 181, 115, 0.1)',
-                tension: 0.35,
-                fill: true,
-                borderWidth: 2.5
-              },
-              {
-                label: 'Net Profit ($)',
-                data: [1200, 1800, 2100, 2600, 3100, 3200, 3900, 4820],
-                borderColor: '#3B82F6',
-                backgroundColor: 'transparent',
-                borderDash: [5, 5],
-                tension: 0.35,
-                borderWidth: 2
-              }
-            ]
+            labels: [],
+            datasets: [{
+              label: 'Revenue',
+              data: [],
+              borderColor: '#22B573',
+              backgroundColor: 'rgba(34, 181, 115, 0.1)',
+              tension: 0.35,
+              fill: true,
+              borderWidth: 2.5
+            }]
           },
           options: {
             responsive: true,
@@ -209,16 +168,15 @@
         });
       }
 
-      // Payment Donut
-      const ctxPay = document.getElementById('paymentMethodChart').getContext('2d');
-      if (ctxPay) {
-        new Chart(ctxPay, {
+      const payEl = document.getElementById('paymentMethodChart');
+      if (payEl && window.Chart) {
+        paymentChart = new Chart(payEl.getContext('2d'), {
           type: 'doughnut',
           data: {
-            labels: ['Credit Card', 'Cash', 'Bank Transfer'],
+            labels: [],
             datasets: [{
-              data: [52, 30, 18],
-              backgroundColor: ['#22B573', '#3B82F6', '#8B5CF6'],
+              data: [],
+              backgroundColor: ['#22B573', '#3B82F6', '#8B5CF6', '#F59E0B', '#EF4444'],
               borderWidth: 0
             }]
           },
@@ -230,34 +188,113 @@
           }
         });
       }
-    });
-  </script>
-  <script>
-    function switchSalesReportPeriod(btn) {
-      btn.parentElement.querySelectorAll('button:not([onclick*="export"])').forEach(b => {
-        b.classList.remove('btn-primary');
-        b.classList.add('btn-secondary');
-      });
-      btn.classList.remove('btn-secondary');
-      btn.classList.add('btn-primary');
-      if (window.Toast) Toast.info(`Switched view to ${btn.textContent.trim()}`, 'Sales Report');
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      if (!window.InvenzaAPI) return;
-      try {
-        const res = await InvenzaAPI.getSales();
-        if (res && res.success && res.data.length > 0) {
-          const totalRev = res.data.reduce((s, r) => s + Number(r.total || 0), 0);
-          const totalDisc = res.data.reduce((s, r) => s + Number(r.discount || 0), 0);
-          const avg = totalRev / res.data.length;
-          const cards = document.querySelectorAll('.grid .card .text-\\[26px\\]');
-          if (cards[0]) cards[0].textContent = `$${totalRev.toFixed(2)}`;
-          if (cards[1]) cards[1].textContent = String(res.data.length);
-          if (cards[2]) cards[2].textContent = `$${avg.toFixed(2)}`;
-          if (cards[3]) cards[3].textContent = `$${totalDisc.toFixed(2)}`;
+    function renderSalesReport(data) {
+      lastSalesReportData = data;
+      const k = data.kpis || {};
+      document.getElementById('sr-kpi-revenue').textContent = fmtMoney(k.netRevenue ?? k.totalRevenue ?? 0);
+      document.getElementById('sr-kpi-revenue-sub').textContent = `Gross: ${fmtMoney(k.totalRevenue || 0)} | Returns: ${fmtMoney(k.returnsTotal || 0)}`;
+      document.getElementById('sr-kpi-orders').textContent = String(k.totalOrders || 0);
+      document.getElementById('sr-kpi-avg').textContent = fmtMoney(k.avgOrderValue || 0);
+      document.getElementById('sr-kpi-discounts').textContent = fmtMoney(k.totalDiscount || 0);
+      document.getElementById('sr-kpi-tax-sub').textContent = `Tax collected: ${fmtMoney(k.totalTax || 0)}`;
+
+      if (salesTrendChart) {
+        const trend = Array.isArray(data.trend) ? data.trend : [];
+        salesTrendChart.data.labels = trend.map(t => t.label || t.date);
+        salesTrendChart.data.datasets[0].label = `Revenue (${(window.getCurrencyConfig ? window.getCurrencyConfig().symbol : '$')})`;
+        salesTrendChart.data.datasets[0].data = trend.map(t => Number(t.revenue || 0));
+        salesTrendChart.update();
+      }
+
+      const methods = Array.isArray(data.paymentMethods) ? data.paymentMethods : [];
+      const colors = ['#22B573', '#3B82F6', '#8B5CF6', '#F59E0B', '#EF4444'];
+      const totalPay = methods.reduce((s, m) => s + Number(m.total || 0), 0);
+      if (paymentChart) {
+        paymentChart.data.labels = methods.map(m => m.method || 'Other');
+        paymentChart.data.datasets[0].data = methods.map(m => Number(m.total || 0));
+        paymentChart.update();
+      }
+      const legendEl = document.getElementById('sr-payment-legend');
+      if (legendEl) {
+        legendEl.innerHTML = methods.length
+          ? methods.map((m, i) => {
+              const pct = totalPay > 0 ? ((Number(m.total || 0) / totalPay) * 100).toFixed(0) : '0';
+              return `<span style="color:${colors[i % colors.length]}" class="font-semibold">● ${escapeHTML(m.method || 'Other')} (${pct}%)</span>`;
+            }).join('')
+          : '<span class="text-[var(--muted)]">No payment data for this period</span>';
+      }
+
+      const tbody = document.getElementById('sr-top-products-tbody');
+      const topProducts = Array.isArray(data.topProducts) ? data.topProducts : [];
+      if (tbody) {
+        if (topProducts.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center text-sm text-[var(--muted)] py-6">No product sales found for this period.</td></tr>';
+        } else {
+          tbody.innerHTML = topProducts.map(p => `
+            <tr>
+              <td class="font-semibold text-[var(--text)]">${escapeHTML(p.name)}</td>
+              <td class="font-mono text-xs text-[var(--muted)]">${escapeHTML(p.sku || '—')}</td>
+              <td>${escapeHTML(p.category || '—')}</td>
+              <td class="font-bold">${Number(p.qty_sold || 0)}</td>
+              <td class="text-right font-bold text-[var(--primary)]">${fmtMoney(p.revenue || 0)}</td>
+            </tr>
+          `).join('');
         }
-      } catch (e) {}
+      }
+    }
+
+    async function loadSalesReport(period) {
+      if (!window.InvenzaAPI) {
+        Toast.error('The report data service is unavailable.', 'Report Failed');
+        return;
+      }
+      try {
+        await InvenzaAPI.getSettings().catch(() => null);
+        const res = await InvenzaAPI.getSalesReport({ period });
+        if (!res || !res.success || !res.data) {
+          throw new Error(res?.error || 'Invalid sales report response');
+        }
+        renderSalesReport(res.data);
+      } catch (err) {
+        console.error('Failed to load sales report:', err);
+        Toast.error(err.message || 'Unable to load sales report.', 'Report Failed');
+      }
+    }
+
+    async function switchSalesReportPeriod(btn, period) {
+      currentSalesPeriod = period || 'month';
+      document.querySelectorAll('[data-sales-period]').forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('btn-primary', active);
+        b.classList.toggle('btn-secondary', !active);
+      });
+      const badge = document.getElementById('sr-period-badge');
+      if (badge) badge.textContent = btn.textContent.trim();
+      await loadSalesReport(currentSalesPeriod);
+    }
+
+    function exportSalesReportCsv() {
+      const rows = [['Product Name', 'SKU', 'Category', 'Units Sold', 'Total Revenue']];
+      (lastSalesReportData?.topProducts || []).forEach(p => {
+        rows.push([p.name, p.sku || '', p.category || '', Number(p.qty_sold || 0), Number(p.revenue || 0).toFixed(2)]);
+      });
+      if (rows.length === 1) {
+        Toast.warning('No sales rows available to export.', 'Export CSV');
+        return;
+      }
+      downloadCSV(`sales-report-${currentSalesPeriod}-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+      Toast.success('Sales report exported to CSV.', 'Export Complete');
+    }
+
+    window.addEventListener('invenza:currency-changed', () => {
+      if (lastSalesReportData) renderSalesReport(lastSalesReportData);
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initSalesCharts();
+      loadSalesReport(currentSalesPeriod);
     });
   </script>
   <script>
@@ -336,13 +373,11 @@
         y += 5;
 
         const columns = [
-          { label: 'Product Name', x: margin + 2, width: 73 },
-          { label: 'SKU', x: 90, width: 31 },
-          { label: 'Category', x: 123, width: 36 },
-          { label: 'Units Sold', x: 187, width: 25, align: 'right' },
-          { label: 'Unit Price', x: 220, width: 25, align: 'right' },
-          { label: 'Total Revenue', x: 255, width: 32, align: 'right' },
-          { label: 'Profit Margin', x: right - 2, width: 22, align: 'right' },
+          { label: 'Product Name', x: margin + 2, width: 90 },
+          { label: 'SKU', x: 112, width: 35 },
+          { label: 'Category', x: 150, width: 45 },
+          { label: 'Units Sold', x: 225, width: 25, align: 'right' },
+          { label: 'Total Revenue', x: right - 2, width: 40, align: 'right' },
         ];
         doc.setFillColor(246, 248, 250);
         doc.rect(margin, y - 4, right - margin, 8, 'F');

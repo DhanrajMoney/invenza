@@ -233,9 +233,9 @@
             </td>
             <td class="text-xs text-[var(--muted)]">${issueDate}</td>
             <td class="text-xs text-[var(--muted)]">${issueDate}</td>
-            <td class="text-[13px] font-bold text-[var(--text)]">$${total.toFixed(2)}</td>
-            <td class="text-[13px] font-semibold text-[var(--primary)]">$${paid.toFixed(2)}</td>
-            <td class="text-[13px] ${balance > 0 ? 'font-semibold text-[var(--danger)]' : 'text-[var(--muted)]'}">$${balance.toFixed(2)}</td>
+            <td class="text-[13px] font-bold text-[var(--text)]">${typeof formatCurrency === 'function' ? formatCurrency(total) : `$${total.toFixed(2)}`}</td>
+            <td class="text-[13px] font-semibold text-[var(--primary)]">${typeof formatCurrency === 'function' ? formatCurrency(paid) : `$${paid.toFixed(2)}`}</td>
+            <td class="text-[13px] ${balance > 0 ? 'font-semibold text-[var(--danger)]' : 'text-[var(--muted)]'}">${typeof formatCurrency === 'function' ? formatCurrency(balance) : `$${balance.toFixed(2)}`}</td>
             <td><span class="badge ${badgeClass}">${s.status || 'Paid'}</span></td>
             <td>
               <div class="flex gap-1.5">
@@ -294,13 +294,14 @@
           const overAmt = overList.reduce((sum, s) => sum + Number(s.total || 0), 0);
           const pct = totalAmt > 0 ? ((paidAmt / totalAmt) * 100).toFixed(1) : '0.0';
 
-          document.getElementById('inv-stat-total').textContent = `$${totalAmt.toFixed(2)}`;
+          const fmt = (v) => (typeof formatCurrency === 'function' ? formatCurrency(v) : `$${Number(v || 0).toFixed(2)}`);
+          document.getElementById('inv-stat-total').textContent = fmt(totalAmt);
           document.getElementById('inv-stat-total-sub').textContent = `${allInvoices.length} Invoices issued`;
-          document.getElementById('inv-stat-paid').textContent = `$${paidAmt.toFixed(2)}`;
+          document.getElementById('inv-stat-paid').textContent = fmt(paidAmt);
           document.getElementById('inv-stat-paid-sub').textContent = `${pct}% paid`;
-          document.getElementById('inv-stat-pending').textContent = `$${pendAmt.toFixed(2)}`;
+          document.getElementById('inv-stat-pending').textContent = fmt(pendAmt);
           document.getElementById('inv-stat-pending-sub').textContent = `${pendList.length} invoices pending`;
-          document.getElementById('inv-stat-overdue').textContent = `$${overAmt.toFixed(2)}`;
+          document.getElementById('inv-stat-overdue').textContent = fmt(overAmt);
           document.getElementById('inv-stat-overdue-sub').textContent = `${overList.length} overdue`;
         }
       } catch (err) {

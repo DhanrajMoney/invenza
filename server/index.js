@@ -3,7 +3,7 @@ const cors = require('cors');
 const path = require('path');
 require('dotenv').config();
 
-const { testConnection } = require('./db');
+const { testConnection, closePool } = require('./db');
 
 // Route modules
 const productsRouter = require('./routes/products');
@@ -43,9 +43,16 @@ app.use((req, res, next) => {
   next();
 });
 
-// Serve frontend static assets & HTML pages (cache images/CSS/JS, no-cache for HTML)
+// Serve frontend static assets & HTML pages (cache images, revalidate JS/CSS/HTML via ETag)
 const rootDir = path.join(__dirname, '..');
-app.use('/assets', express.static(path.join(rootDir, 'assets'), { maxAge: '1d' }));
+app.use('/assets', express.static(path.join(rootDir, 'assets'), {
+  maxAge: '1d',
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
 app.use(express.static(rootDir, {
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.html')) {
@@ -94,7 +101,7 @@ app.use((err, req, res, next) => {
 });
 
 // Start Server
-app.listen(PORT, async () => {
+const server = app.listen(PORT, async () => {
   console.log('====================================================');
   console.log(`🚀 Invenza Server running at http://localhost:${PORT}`);
   console.log('====================================================');
@@ -109,5 +116,20 @@ app.listen(PORT, async () => {
   }
   console.log('====================================================\n');
 });
+
+async function shutdown(signal) {
+  console.log(`\nReceived ${signal}. Closing HTTP server and PostgreSQL pool...`);
+  server.close(async () => {
+    try {
+      await closePool();
+    } catch (err) {
+      console.error('Error closing PostgreSQL pool:', err.message);
+    }
+    process.exit(0);
+  });
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 module.exports = app;

@@ -167,6 +167,13 @@
           if (s.currency_position) document.getElementById('currency-position').value = s.currency_position;
           if (s.timezone) document.getElementById('timezone').value = s.timezone;
           if (s.preferences && s.preferences.date_format) document.getElementById('date-format').value = s.preferences.date_format;
+          if (window.setCurrencyConfig) {
+            window.setCurrencyConfig({
+              currency: s.currency || 'USD',
+              symbol: s.currency_symbol || '$',
+              position: s.currency_position || 'before'
+            });
+          }
         }
       } catch (err) {
         console.log('Using default settings:', err.message);
@@ -195,6 +202,13 @@
       try {
         if (window.InvenzaAPI) {
           await InvenzaAPI.updateSettings(payload);
+        }
+        if (window.setCurrencyConfig) {
+          window.setCurrencyConfig({
+            currency,
+            symbol: currency_symbol,
+            position: payload.currency_position
+          });
         }
         Toast.success('General settings saved to database!', 'Settings Updated');
       } catch (err) {

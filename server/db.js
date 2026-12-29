@@ -31,10 +31,15 @@ if (connectionString) {
 
 const pool = new Pool({
   ...poolConfig,
+  min: parseInt(process.env.DB_POOL_MIN || '2', 10),
   max: parseInt(process.env.DB_POOL_MAX || '20', 10),
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
+  statement_timeout: parseInt(process.env.DB_STATEMENT_TIMEOUT_MS || '30000', 10),
+  query_timeout: parseInt(process.env.DB_QUERY_TIMEOUT_MS || '30000', 10),
 });
+
+const SLOW_QUERY_MS = parseInt(process.env.DB_SLOW_QUERY_MS || '200', 10);
 
 pool.on('error', (err) => {
   console.error('Unexpected error on idle PostgreSQL client:', err.message);
@@ -44,15 +49,58 @@ async function query(text, params) {
   const start = Date.now();
   const res = await pool.query(text, params);
   const duration = Date.now() - start;
-  if (duration > 200) {
+  if (duration > SLOW_QUERY_MS) {
     console.warn(`[DB Slow Query] ${duration}ms:`, text.replace(/\s+/g, ' ').trim().slice(0, 100));
   }
   return res;
 }
 
 async function getClient() {
+  return pool.connect();
+}
+
+/**
+ * Execute a callback inside a PostgreSQL transaction, automatically
+ * committing on success or rolling back on error.
+ */
+async function withTransaction(fn) {
   const client = await pool.connect();
-  return client;
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (rollbackErr) {
+      console.error('Rollback error:', rollbackErr.message);
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Atomically get the next sequence value for document numbering.
+ * Falls back to creating & syncing the sequence if it does not exist yet.
+ */
+async function nextSequence(executor, sequenceName, tableName, offset = 0) {
+  try {
+    const res = await executor.query(`SELECT nextval($1)::int AS seq`, [sequenceName]);
+    return res.rows[0].seq;
+  } catch (err) {
+    if (err.code === '42P01') {
+      await executor.query(
+        `CREATE SEQUENCE IF NOT EXISTS ${sequenceName};
+         SELECT setval('${sequenceName}', GREATEST((SELECT COALESCE(MAX(id), 0) + ${offset} FROM ${tableName}), 1), false);`
+      );
+      const res = await executor.query(`SELECT nextval($1)::int AS seq`, [sequenceName]);
+      return res.rows[0].seq;
+    }
+    throw err;
+  }
 }
 
 async function testConnection() {
@@ -71,9 +119,16 @@ async function testConnection() {
   }
 }
 
+async function closePool() {
+  await pool.end();
+}
+
 module.exports = {
   pool,
   query,
   getClient,
+  withTransaction,
+  nextSequence,
   testConnection,
+  closePool,
 };

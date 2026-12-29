@@ -29,31 +29,32 @@
           <p class="page-subtitle">Track procurement efficiency, vendor lead times, defect rates, and reliability.</p>
         </div>
         <div class="flex gap-2.5 flex-wrap">
-          <button class="btn btn-secondary btn-sm" aria-label="Export supplier scorecard as PDF" onclick="PDFExport.exportReport()">Export PDF</button>
+          <button class="btn btn-secondary btn-sm" type="button" aria-label="Export supplier scorecard as CSV" onclick="exportSupplierCsv()">Export CSV</button>
+          <button class="btn btn-secondary btn-sm" type="button" aria-label="Export supplier scorecard as PDF" onclick="PDFExport.exportReport()">Export PDF</button>
         </div>
       </div>
 
       <!-- KPI Summary Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="card p-4">
-          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">On-Time Delivery Rate</div>
-          <div class="text-[26px] font-extrabold text-[var(--primary)] mt-1">98.4%</div>
-          <div class="trend-up text-[11px] mt-[2px]">● +1.2% this quarter</div>
+          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Total Suppliers</div>
+          <div id="sup-kpi-total" class="text-[26px] font-extrabold text-[var(--text)] mt-1">0</div>
+          <div id="sup-kpi-active" class="text-[11px] text-[var(--muted)] mt-[2px]">0 active vendors</div>
         </div>
         <div class="card p-4">
-          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Quality Acceptance</div>
-          <div class="text-[26px] font-extrabold text-[var(--primary)] mt-1">99.1%</div>
-          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Low defect incidence</div>
+          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Purchase Orders</div>
+          <div id="sup-kpi-orders" class="text-[26px] font-extrabold text-[var(--primary)] mt-1">0</div>
+          <div id="sup-kpi-products" class="text-[11px] text-[var(--muted)] mt-[2px]">0 active products</div>
         </div>
         <div class="card p-4">
-          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Average Lead Time</div>
-          <div class="text-[26px] font-extrabold text-[var(--text)] mt-1">4.2 <span class="text-[13px] font-medium text-[var(--muted)]">Days</span></div>
-          <div class="trend-up text-[11px] mt-[2px]">● 0.8 days faster</div>
+          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Total Supplier Spend</div>
+          <div id="sup-kpi-spend" class="text-[26px] font-extrabold text-[var(--text)] mt-1">$0.00</div>
+          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Cumulative procurement</div>
         </div>
         <div class="card p-4">
-          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Active PO Contracts</div>
-          <div class="text-[26px] font-extrabold text-[var(--text)] mt-1">27</div>
-          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Audited vendors</div>
+          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Average Order Value</div>
+          <div id="sup-kpi-avg" class="text-[26px] font-extrabold text-[var(--primary)] mt-1">$0.00</div>
+          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Per purchase order</div>
         </div>
       </div>
 
@@ -61,8 +62,8 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <div class="card">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-[15px] font-bold text-[var(--text)] mb-0">Average Delivery Lead Time (Days)</h3>
-            <span class="badge badge-info">Lower is Better</span>
+            <h3 class="text-[15px] font-bold text-[var(--text)] mb-0">Spend by Supplier</h3>
+            <span class="badge badge-info">Procurement Volume</span>
           </div>
           <div class="h-[230px]">
             <canvas id="supplierLeadTimeChart"></canvas>
@@ -71,8 +72,8 @@
 
         <div class="card">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-[15px] font-bold text-[var(--text)] mb-0">On-Time Fulfillment Comparison</h3>
-            <span class="badge badge-success">Target &gt; 95%</span>
+            <h3 class="text-[15px] font-bold text-[var(--text)] mb-0">Orders by Supplier</h3>
+            <span class="badge badge-success">Order Count</span>
           </div>
           <div class="h-[230px]">
             <canvas id="supplierFulfillmentChart"></canvas>
@@ -83,7 +84,7 @@
       <!-- Supplier Matrix Table -->
       <div class="card p-0 overflow-hidden">
         <div class="py-4 px-5 border-b border-[var(--border)] flex items-center justify-between">
-          <h3 class="text-[15px] font-bold text-[var(--text)] mb-0">Supplier Quality &amp; Reliability Scorecard</h3>
+          <h3 class="text-[15px] font-bold text-[var(--text)] mb-0">Supplier Order &amp; Spend Breakdown</h3>
           <a href="../suppliers/suppliers.html" class="btn btn-secondary btn-sm">Manage Suppliers</a>
         </div>
         <div class="overflow-x-auto">
@@ -91,42 +92,16 @@
             <thead>
               <tr>
                 <th>Supplier</th>
-                <th>Category</th>
-                <th>Orders Fulfilled</th>
-                <th>On-Time Rate</th>
-                <th>Avg Lead Time</th>
-                <th>Defect Rate</th>
-                <th>Overall Rating</th>
+                <th>Contact</th>
+                <th>Total Orders</th>
+                <th>Received</th>
+                <th>Total Spend</th>
+                <th>Last Order</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody id="sup-report-tbody">
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Apex Electronics Ltd</td>
-                <td>Electronics Hardware</td>
-                <td class="font-semibold">18</td>
-                <td><span class="badge badge-success">99.2%</span></td>
-                <td>3.4 Days</td>
-                <td class="text-[var(--muted)] text-[13px]">0.4%</td>
-                <td><span class="badge badge-success">A+ (98/100)</span></td>
-              </tr>
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Zenith Office Ware</td>
-                <td>Furniture</td>
-                <td class="font-semibold">13</td>
-                <td><span class="badge badge-success">98.5%</span></td>
-                <td>4.8 Days</td>
-                <td class="text-[var(--muted)] text-[13px]">0.8%</td>
-                <td><span class="badge badge-success">A (95/100)</span></td>
-              </tr>
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Global Supplies Co</td>
-                <td>Accessories</td>
-                <td class="font-semibold">14</td>
-                <td><span class="badge badge-warning">94.1%</span></td>
-                <td>5.6 Days</td>
-                <td class="text-[var(--warning)] text-[13px] font-semibold">2.1%</td>
-                <td><span class="badge badge-warning">B+ (88/100)</span></td>
-              </tr>
+              <tr><td colspan="7" class="text-center text-sm text-[var(--muted)] py-6">Loading supplier data...</td></tr>
             </tbody>
           </table>
         </div>
@@ -143,17 +118,24 @@
   <script>
     window.BASE_PATH = '../';
     window.CURRENT_PAGE = 'supplier-report';
+    let supSpendChart = null;
+    let supOrdersChart = null;
+    let lastSupplierData = null;
 
-    document.addEventListener('DOMContentLoaded', () => {
-      const ctxLead = document.getElementById('supplierLeadTimeChart').getContext('2d');
-      if (ctxLead) {
-        new Chart(ctxLead, {
+    function fmtMoney(v) {
+      return typeof window.formatCurrency === 'function' ? window.formatCurrency(v) : `$${Number(v || 0).toFixed(2)}`;
+    }
+
+    function initSupplierCharts() {
+      const ctxLead = document.getElementById('supplierLeadTimeChart');
+      if (ctxLead && window.Chart) {
+        supSpendChart = new Chart(ctxLead.getContext('2d'), {
           type: 'bar',
           data: {
-            labels: ['Apex Electronics', 'Zenith Office', 'Global Supplies', 'TechParts Ltd'],
+            labels: [],
             datasets: [{
-              label: 'Days to Deliver',
-              data: [3.4, 4.8, 5.6, 3.8],
+              label: 'Total Spend',
+              data: [],
               backgroundColor: '#3B82F6',
               borderRadius: 6
             }]
@@ -170,15 +152,15 @@
         });
       }
 
-      const ctxFulfill = document.getElementById('supplierFulfillmentChart').getContext('2d');
-      if (ctxFulfill) {
-        new Chart(ctxFulfill, {
+      const ctxFulfill = document.getElementById('supplierFulfillmentChart');
+      if (ctxFulfill && window.Chart) {
+        supOrdersChart = new Chart(ctxFulfill.getContext('2d'), {
           type: 'bar',
           data: {
-            labels: ['Apex Electronics', 'Zenith Office', 'Global Supplies', 'TechParts Ltd'],
+            labels: [],
             datasets: [{
-              label: 'On-Time Delivery %',
-              data: [99.2, 98.5, 94.1, 97.4],
+              label: 'Purchase Orders',
+              data: [],
               backgroundColor: '#22B573',
               borderRadius: 6
             }]
@@ -189,37 +171,95 @@
             plugins: { legend: { display: false } },
             scales: {
               x: { grid: { display: false } },
-              y: { min: 80, max: 100, grid: { color: 'rgba(0,0,0,0.05)' } }
+              y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } }
             }
           }
         });
       }
-    });
-  </script>
-  <script>
-    document.addEventListener('DOMContentLoaded', async () => {
-      if (!window.InvenzaAPI) return;
-      try {
-        const res = await InvenzaAPI.getSuppliers();
-        if (res && res.success && res.data.length > 0) {
-          const tbody = document.getElementById('sup-report-tbody');
-          if (tbody) {
-            tbody.innerHTML = res.data.map(s => `
+    }
+
+    function renderSupplierReport(data) {
+      lastSupplierData = data;
+      const k = data.kpis || {};
+      document.getElementById('sup-kpi-total').textContent = String(k.totalSuppliers || 0);
+      document.getElementById('sup-kpi-active').textContent = `${k.activeSuppliers || 0} active vendors`;
+      document.getElementById('sup-kpi-orders').textContent = String(k.totalPurchaseOrders || 0);
+      document.getElementById('sup-kpi-products').textContent = `${k.activeProducts || 0} active products`;
+      document.getElementById('sup-kpi-spend').textContent = fmtMoney(k.totalSpend || 0);
+      document.getElementById('sup-kpi-avg').textContent = fmtMoney(k.avgOrderValue || 0);
+
+      const spendList = Array.isArray(data.spendBySupplier) ? data.spendBySupplier : [];
+      if (supSpendChart) {
+        supSpendChart.data.labels = spendList.map(s => s.supplier_name || 'Supplier');
+        supSpendChart.data.datasets[0].data = spendList.map(s => Number(s.total_spend || 0));
+        supSpendChart.update();
+      }
+      if (supOrdersChart) {
+        supOrdersChart.data.labels = spendList.map(s => s.supplier_name || 'Supplier');
+        supOrdersChart.data.datasets[0].data = spendList.map(s => Number(s.orders_count || 0));
+        supOrdersChart.update();
+      }
+
+      const tbody = document.getElementById('sup-report-tbody');
+      const suppliers = Array.isArray(data.suppliers) ? data.suppliers : [];
+      if (tbody) {
+        if (suppliers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-sm text-[var(--muted)] py-6">No supplier records found.</td></tr>';
+        } else {
+          tbody.innerHTML = suppliers.map(s => {
+            const status = s.status || 'Active';
+            const badge = status === 'Active' ? 'badge-success' : 'badge-gray';
+            const lastOrder = s.last_order_date ? new Date(s.last_order_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+            return `
               <tr>
-                <td class="font-semibold text-[var(--text)]">${s.name}</td>
-                <td>${s.email || '—'}</td>
-                <td class="font-semibold">${s.phone || '—'}</td>
-                <td><span class="badge badge-success">${s.status || 'Active'}</span></td>
-                <td>3–5 Days</td>
-                <td class="text-[var(--muted)] text-[13px]">0.5%</td>
-                <td><span class="badge badge-success">A+</span></td>
+                <td class="font-semibold text-[var(--text)]">${escapeHTML(s.name)}</td>
+                <td>${escapeHTML(s.email || s.phone || '—')}</td>
+                <td class="font-semibold">${Number(s.orders_count || 0)}</td>
+                <td>${Number(s.received_count || 0)}</td>
+                <td class="font-bold text-[var(--primary)]">${fmtMoney(s.total_spend || 0)}</td>
+                <td class="text-xs text-[var(--muted)]">${lastOrder}</td>
+                <td><span class="badge ${badge}">${escapeHTML(status)}</span></td>
               </tr>
-            `).join('');
-          }
-          const cards = document.querySelectorAll('.grid .card .text-\\[26px\\]');
-          if (cards[3]) cards[3].textContent = String(res.data.length);
+            `;
+          }).join('');
         }
-      } catch (e) {}
+      }
+    }
+
+    function exportSupplierCsv() {
+      const rows = [['Supplier', 'Email', 'Phone', 'Orders', 'Received', 'Total Spend', 'Status']];
+      (lastSupplierData?.suppliers || []).forEach(s => {
+        rows.push([s.name, s.email || '', s.phone || '', Number(s.orders_count || 0), Number(s.received_count || 0), Number(s.total_spend || 0).toFixed(2), s.status || '']);
+      });
+      if (rows.length === 1) {
+        Toast.warning('No supplier rows available to export.', 'Export CSV');
+        return;
+      }
+      downloadCSV(`supplier-report-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+      Toast.success('Supplier report exported to CSV.', 'Export Complete');
+    }
+
+    window.addEventListener('invenza:currency-changed', () => {
+      if (lastSupplierData) renderSupplierReport(lastSupplierData);
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      initSupplierCharts();
+      if (!window.InvenzaAPI) {
+        Toast.error('The report data service is unavailable.', 'Report Failed');
+        return;
+      }
+      try {
+        await InvenzaAPI.getSettings().catch(() => null);
+        const res = await InvenzaAPI.getSuppliersReport();
+        if (!res || !res.success || !res.data) {
+          throw new Error(res?.error || 'Invalid supplier report response');
+        }
+        renderSupplierReport(res.data);
+      } catch (err) {
+        console.error('Failed to load supplier report:', err);
+        Toast.error(err.message || 'Unable to load supplier report.', 'Report Failed');
+      }
     });
   </script>
   <script src="../assets/js/chart.min.js"></script>

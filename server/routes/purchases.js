@@ -1,15 +1,18 @@
 const express = require('express');
 const router = express.Router();
-const { query, getClient } = require('../db');
+const { query, withTransaction, nextSequence } = require('../db');
 
 // GET /api/purchases
 router.get('/', async (req, res) => {
   try {
     const result = await query(`
-      SELECT p.*, COUNT(pi.id)::int as item_count
+      SELECT p.*, COALESCE(pi.item_count, 0)::int AS item_count
       FROM purchases p
-      LEFT JOIN purchase_items pi ON p.id = pi.purchase_id
-      GROUP BY p.id
+      LEFT JOIN (
+        SELECT purchase_id, COUNT(*)::int AS item_count
+        FROM purchase_items
+        GROUP BY purchase_id
+      ) pi ON p.id = pi.purchase_id
       ORDER BY p.id DESC
     `);
     res.json({
@@ -28,18 +31,20 @@ router.get('/', async (req, res) => {
 // GET /api/purchases/:id
 router.get('/:id', async (req, res) => {
   try {
-    const purchaseResult = await query('SELECT * FROM purchases WHERE id = $1', [req.params.id]);
+    const [purchaseResult, itemsResult] = await Promise.all([
+      query('SELECT * FROM purchases WHERE id = $1', [req.params.id]),
+      query(
+        `SELECT product_name, sku, quantity, unit_cost, total_cost
+         FROM purchase_items
+         WHERE purchase_id = $1
+         ORDER BY id ASC`,
+        [req.params.id]
+      )
+    ]);
+
     if (purchaseResult.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Purchase order not found' });
     }
-
-    const itemsResult = await query(
-      `SELECT product_name, sku, quantity, unit_cost, total_cost
-       FROM purchase_items
-       WHERE purchase_id = $1
-       ORDER BY id ASC`,
-      [req.params.id]
-    );
 
     res.json({
       success: true,
@@ -64,7 +69,6 @@ router.get('/:id', async (req, res) => {
 
 // POST /api/purchases
 router.post('/', async (req, res) => {
-  const client = await getClient();
   try {
     const {
       supplier_id,
@@ -79,96 +83,126 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Purchase must include at least one item' });
     }
 
-    await client.query('BEGIN');
+    const purchase = await withTransaction(async (client) => {
+      let itemsSubtotal = 0;
+      const prodIds = [];
+      const prodNames = [];
+      const skus = [];
+      const qtys = [];
+      const unitCosts = [];
+      const totalCosts = [];
+      const stockDeltaById = new Map();
 
-    let itemsSubtotal = 0;
-    for (const item of items) {
-      const qty = parseInt(item.quantity || 1, 10);
-      const cost = parseFloat(item.unit_cost || 0);
-      itemsSubtotal += qty * cost;
-    }
+      for (const item of items) {
+        const qty = parseInt(item.quantity || 1, 10);
+        const unitCost = parseFloat(item.unit_cost || 0);
+        const totalCost = qty * unitCost;
+        const prodId = item.product_id || null;
 
-    const total = Math.max(0, itemsSubtotal - parseFloat(discount || 0) + parseFloat(tax || 0) + parseFloat(shipping || 0));
+        itemsSubtotal += totalCost;
+        prodIds.push(prodId);
+        prodNames.push(item.product_name || 'Item');
+        skus.push(item.sku || '');
+        qtys.push(qty);
+        unitCosts.push(unitCost);
+        totalCosts.push(totalCost);
 
-    const [maxRes, settingsRes] = await Promise.all([
-      client.query('SELECT COALESCE(MAX(id), 0)::int AS max_id FROM purchases'),
-      client.query('SELECT preferences FROM store_settings ORDER BY id ASC LIMIT 1')
-    ]);
-    const seq = maxRes.rows[0].max_id + 101;
-    const prefix = settingsRes.rows[0]?.preferences?.purchases?.po_prefix || 'PO-';
-    const po_number = req.body.po_number || `${prefix}${String(seq).padStart(5, '0')}`;
+        if (status === 'Received' && prodId) {
+          const prev = stockDeltaById.get(prodId) || { qty: 0, cost: 0 };
+          stockDeltaById.set(prodId, {
+            qty: prev.qty + qty,
+            cost: unitCost > 0 ? unitCost : prev.cost
+          });
+        }
+      }
 
-    const poRes = await client.query(
-      `INSERT INTO purchases (po_number, supplier_id, supplier_name, total, status)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [po_number, supplier_id || null, supplier_name, total, status]
-    );
-    const purchase = poRes.rows[0];
+      const total = Math.max(0, itemsSubtotal - parseFloat(discount || 0) + parseFloat(tax || 0) + parseFloat(shipping || 0));
 
-    for (const item of items) {
-      const qty = parseInt(item.quantity || 1, 10);
-      const unitCost = parseFloat(item.unit_cost || 0);
-      const totalCost = qty * unitCost;
+      let po_number = req.body.po_number;
+      if (!po_number) {
+        const [seq, settingsRes] = await Promise.all([
+          nextSequence(client, 'seq_po_number', 'purchases', 101),
+          client.query('SELECT preferences FROM store_settings ORDER BY id ASC LIMIT 1')
+        ]);
+        const prefix = settingsRes.rows[0]?.preferences?.purchases?.po_prefix || 'PO-';
+        po_number = `${prefix}${String(seq).padStart(5, '0')}`;
+      }
+
+      const poRes = await client.query(
+        `INSERT INTO purchases (po_number, supplier_id, supplier_name, total, status)
+         VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+        [po_number, supplier_id || null, supplier_name, total, status]
+      );
+      const createdPo = poRes.rows[0];
+
       await client.query(
         `INSERT INTO purchase_items (purchase_id, product_id, product_name, sku, quantity, unit_cost, total_cost)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [purchase.id, item.product_id || null, item.product_name, item.sku || '', qty, unitCost, totalCost]
+         SELECT $1, t.product_id, t.product_name, t.sku, t.quantity, t.unit_cost, t.total_cost
+         FROM UNNEST($2::int[], $3::text[], $4::text[], $5::int[], $6::numeric[], $7::numeric[])
+           AS t(product_id, product_name, sku, quantity, unit_cost, total_cost)`,
+        [createdPo.id, prodIds, prodNames, skus, qtys, unitCosts, totalCosts]
       );
 
-      // Increment stock if PO is Received
-      if (status === 'Received' && item.product_id) {
+      if (stockDeltaById.size > 0) {
+        const ids = Array.from(stockDeltaById.keys());
+        const deltaQtys = Array.from(stockDeltaById.values()).map(v => v.qty);
+        const costs = Array.from(stockDeltaById.values()).map(v => v.cost);
         await client.query(
-          `UPDATE products SET stock = stock + $1, purchase_price = CASE WHEN $2 > 0 THEN $2 ELSE purchase_price END WHERE id = $3`,
-          [qty, unitCost, item.product_id]
+          `UPDATE products p
+           SET stock = p.stock + v.qty,
+               purchase_price = CASE WHEN v.cost > 0 THEN v.cost ELSE p.purchase_price END
+           FROM UNNEST($1::int[], $2::int[], $3::numeric[]) AS v(id, qty, cost)
+           WHERE p.id = v.id`,
+          [ids, deltaQtys, costs]
         );
       }
-    }
 
-    await client.query('COMMIT');
+      return createdPo;
+    });
+
     res.status(201).json({ success: true, data: purchase });
   } catch (err) {
-    await client.query('ROLLBACK');
     res.status(500).json({ success: false, error: err.message });
-  } finally {
-    client.release();
   }
 });
 
 // PUT /api/purchases/:id/receive - Mark an Ordered/Pending PO as Received and increment stock
 router.put('/:id/receive', async (req, res) => {
-  const client = await getClient();
   try {
     const { id } = req.params;
-    await client.query('BEGIN');
-
-    const poRes = await client.query('SELECT * FROM purchases WHERE id = $1 FOR UPDATE', [id]);
-    if (poRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ success: false, message: 'Purchase order not found' });
-    }
-    if (poRes.rows[0].status === 'Received') {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ success: false, message: 'Purchase order is already marked Received' });
-    }
-
-    const itemsRes = await client.query('SELECT * FROM purchase_items WHERE purchase_id = $1', [id]);
-    for (const item of itemsRes.rows) {
-      if (item.product_id) {
-        await client.query(
-          `UPDATE products SET stock = stock + $1, purchase_price = CASE WHEN $2 > 0 THEN $2 ELSE purchase_price END WHERE id = $3`,
-          [item.quantity, item.unit_cost, item.product_id]
-        );
+    const outcome = await withTransaction(async (client) => {
+      const poRes = await client.query('SELECT * FROM purchases WHERE id = $1 FOR UPDATE', [id]);
+      if (poRes.rows.length === 0) {
+        return { errorStatus: 404, message: 'Purchase order not found' };
       }
-    }
+      if (poRes.rows[0].status === 'Received') {
+        return { errorStatus: 400, message: 'Purchase order is already marked Received' };
+      }
 
-    const updated = await client.query(`UPDATE purchases SET status = 'Received' WHERE id = $1 RETURNING *`, [id]);
-    await client.query('COMMIT');
-    res.json({ success: true, data: updated.rows[0] });
+      await client.query(
+        `UPDATE products p
+         SET stock = p.stock + pi.qty,
+             purchase_price = CASE WHEN pi.unit_cost > 0 THEN pi.unit_cost ELSE p.purchase_price END
+         FROM (
+           SELECT product_id, SUM(quantity)::int AS qty, MAX(unit_cost) AS unit_cost
+           FROM purchase_items
+           WHERE purchase_id = $1 AND product_id IS NOT NULL
+           GROUP BY product_id
+         ) pi
+         WHERE p.id = pi.product_id`,
+        [id]
+      );
+
+      const updated = await client.query(`UPDATE purchases SET status = 'Received' WHERE id = $1 RETURNING *`, [id]);
+      return { data: updated.rows[0] };
+    });
+
+    if (outcome.errorStatus) {
+      return res.status(outcome.errorStatus).json({ success: false, message: outcome.message });
+    }
+    res.json({ success: true, data: outcome.data });
   } catch (err) {
-    await client.query('ROLLBACK');
     res.status(500).json({ success: false, error: err.message });
-  } finally {
-    client.release();
   }
 });
 

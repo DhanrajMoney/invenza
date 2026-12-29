@@ -29,7 +29,8 @@
           <p class="page-subtitle">Understand customer cohort behavior, retention rates, and lifetime values.</p>
         </div>
         <div class="flex gap-2.5 flex-wrap">
-          <button class="btn btn-secondary btn-sm" aria-label="Export customer report as PDF" onclick="PDFExport.exportReport()">Export PDF</button>
+          <button class="btn btn-secondary btn-sm" type="button" aria-label="Export customer report as CSV" onclick="exportCustomerCsv()">Export CSV</button>
+          <button class="btn btn-secondary btn-sm" type="button" aria-label="Export customer report as PDF" onclick="PDFExport.exportReport()">Export PDF</button>
         </div>
       </div>
 
@@ -37,23 +38,23 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Registered Clients</div>
-          <div class="text-[26px] font-extrabold text-[var(--text)] mt-1">1,842</div>
-          <div class="trend-up text-[11px] mt-[2px]">● +48 this month</div>
+          <div id="cr-kpi-total" class="text-[26px] font-extrabold text-[var(--text)] mt-1">0</div>
+          <div id="cr-kpi-active" class="text-[11px] text-[var(--muted)] mt-[2px]">0 active accounts</div>
         </div>
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Repeat Purchase Rate</div>
-          <div class="text-[26px] font-extrabold text-[var(--primary)] mt-1">68.4%</div>
-          <div class="trend-up text-[11px] mt-[2px]">High client loyalty</div>
+          <div id="cr-kpi-repeat" class="text-[26px] font-extrabold text-[var(--primary)] mt-1">0%</div>
+          <div id="cr-kpi-repeat-sub" class="text-[11px] text-[var(--muted)] mt-[2px]">0 repeat customers</div>
         </div>
         <div class="card p-4">
           <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Average Spend / User</div>
-          <div class="text-[26px] font-extrabold text-[var(--text)] mt-1">$438.50</div>
+          <div id="cr-kpi-avg" class="text-[26px] font-extrabold text-[var(--text)] mt-1">$0.00</div>
           <div class="text-[11px] text-[var(--muted)] mt-[2px]">Across all accounts</div>
         </div>
         <div class="card p-4">
-          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Retention Rate</div>
-          <div class="text-[26px] font-extrabold text-[var(--primary)] mt-1">92.1%</div>
-          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Annual cohort retention</div>
+          <div class="text-[11px] text-[var(--muted)] font-semibold uppercase tracking-[0.5px]">Total Customer Spend</div>
+          <div id="cr-kpi-spend" class="text-[26px] font-extrabold text-[var(--primary)] mt-1">$0.00</div>
+          <div class="text-[11px] text-[var(--muted)] mt-[2px]">Lifetime cumulative spend</div>
         </div>
       </div>
 
@@ -61,7 +62,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <div class="card lg:col-span-2">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-[15px] font-bold text-[var(--text)] mb-0">New vs Returning Customer Sales</h3>
+            <h3 class="text-[15px] font-bold text-[var(--text)] mb-0">New Customer Signups</h3>
             <span class="badge badge-info">Monthly Growth</span>
           </div>
           <div class="h-[250px]">
@@ -76,10 +77,8 @@
               <canvas id="customerTierChart"></canvas>
             </div>
           </div>
-          <div class="flex justify-around border-t border-[var(--border)] pt-3 mt-3 text-xs">
-            <span class="text-[#22B573] font-semibold">● VIP Tier (25%)</span>
-            <span class="text-[#3B82F6] font-semibold">● Regular (55%)</span>
-            <span class="text-[var(--warning)] font-semibold">● Casual (20%)</span>
+          <div id="cr-tier-legend" class="flex flex-wrap justify-around border-t border-[var(--border)] pt-3 mt-3 text-xs gap-2">
+            <span class="text-[var(--muted)]">Loading...</span>
           </div>
         </div>
       </div>
@@ -95,7 +94,7 @@
             <thead>
               <tr>
                 <th>Customer Name</th>
-                <th>Company / Tag</th>
+                <th>Contact</th>
                 <th>Total Orders</th>
                 <th>Total Spent</th>
                 <th>Avg Order Size</th>
@@ -104,33 +103,7 @@
               </tr>
             </thead>
             <tbody id="cust-report-tbody">
-              <tr>
-                <td class="font-semibold text-[var(--text)]">John Smith</td>
-                <td>Acme Corp</td>
-                <td class="font-bold">24 Orders</td>
-                <td class="font-bold text-[var(--primary)]">$4,850.00</td>
-                <td>$202.08</td>
-                <td class="text-xs text-[var(--muted)]">Aug 24, 2026</td>
-                <td><span class="badge badge-success">Platinum VIP</span></td>
-              </tr>
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Michael Brown</td>
-                <td>Brown Logistics</td>
-                <td class="font-bold">15 Orders</td>
-                <td class="font-bold text-[var(--primary)]">$3,240.00</td>
-                <td>$216.00</td>
-                <td class="text-xs text-[var(--muted)]">Aug 23, 2026</td>
-                <td><span class="badge badge-info">Gold Member</span></td>
-              </tr>
-              <tr>
-                <td class="font-semibold text-[var(--text)]">Sarah Wilson</td>
-                <td>Wilson Design Studio</td>
-                <td class="font-bold">8 Orders</td>
-                <td class="font-bold text-[var(--primary)]">$1,920.00</td>
-                <td>$240.00</td>
-                <td class="text-xs text-[var(--muted)]">Aug 22, 2026</td>
-                <td><span class="badge badge-info">Gold Member</span></td>
-              </tr>
+              <tr><td colspan="7" class="text-center text-sm text-[var(--muted)] py-6">Loading customer data...</td></tr>
             </tbody>
           </table>
         </div>
@@ -147,50 +120,49 @@
   <script>
     window.BASE_PATH = '../';
     window.CURRENT_PAGE = 'customer-report';
+    let growthChart = null;
+    let tierChart = null;
+    let lastCustomerData = null;
 
-    document.addEventListener('DOMContentLoaded', () => {
-      const ctxGrowth = document.getElementById('customerGrowthChart').getContext('2d');
-      if (ctxGrowth) {
-        new Chart(ctxGrowth, {
+    function fmtMoney(v) {
+      return typeof window.formatCurrency === 'function' ? window.formatCurrency(v) : `$${Number(v || 0).toFixed(2)}`;
+    }
+
+    function initCustomerCharts() {
+      const ctxGrowth = document.getElementById('customerGrowthChart');
+      if (ctxGrowth && window.Chart) {
+        growthChart = new Chart(ctxGrowth.getContext('2d'), {
           type: 'bar',
           data: {
-            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'],
-            datasets: [
-              {
-                label: 'Returning Customers ($)',
-                data: [2600, 3700, 4200, 5100, 5900, 6400, 7800, 9400],
-                backgroundColor: '#22B573',
-                borderRadius: 4
-              },
-              {
-                label: 'New Customers ($)',
-                data: [1600, 2100, 2200, 2700, 3000, 3000, 3400, 4247],
-                backgroundColor: '#3B82F6',
-                borderRadius: 4
-              }
-            ]
+            labels: [],
+            datasets: [{
+              label: 'New Customers',
+              data: [],
+              backgroundColor: '#22B573',
+              borderRadius: 4
+            }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: { legend: { position: 'top' } },
             scales: {
-              x: { stacked: true, grid: { display: false } },
-              y: { stacked: true, grid: { color: 'rgba(0,0,0,0.05)' } }
+              x: { grid: { display: false } },
+              y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } }
             }
           }
         });
       }
 
-      const ctxTier = document.getElementById('customerTierChart').getContext('2d');
-      if (ctxTier) {
-        new Chart(ctxTier, {
+      const ctxTier = document.getElementById('customerTierChart');
+      if (ctxTier && window.Chart) {
+        tierChart = new Chart(ctxTier.getContext('2d'), {
           type: 'doughnut',
           data: {
-            labels: ['VIP Tier', 'Regular Clients', 'Casual Walk-in'],
+            labels: [],
             datasets: [{
-              data: [25, 55, 20],
-              backgroundColor: ['#22B573', '#3B82F6', '#F59E0B'],
+              data: [],
+              backgroundColor: ['#22B573', '#3B82F6', '#F59E0B', '#8B5CF6'],
               borderWidth: 0
             }]
           },
@@ -202,41 +174,106 @@
           }
         });
       }
-    });
-  </script>
-  <script>
-    document.addEventListener('DOMContentLoaded', async () => {
-      if (!window.InvenzaAPI) return;
-      try {
-        const res = await InvenzaAPI.getCustomers();
-        if (res && res.success && res.data.length > 0) {
-          const list = res.data;
-          const tbody = document.getElementById('cust-report-tbody');
-          if (tbody) {
-            tbody.innerHTML = list.map(c => {
-              const spent = Number(c.total_spent || 0);
-              const orders = Number(c.total_orders || 0);
-              const avg = orders > 0 ? spent / orders : 0;
-              const tier = spent >= 2000 ? '<span class="badge badge-success">Platinum VIP</span>' : '<span class="badge badge-info">Regular</span>';
-              return `
-                <tr>
-                  <td class="font-semibold text-[var(--text)]">${c.name}</td>
-                  <td>${c.email || '—'}</td>
-                  <td class="font-bold">${orders} Orders</td>
-                  <td class="font-bold text-[var(--primary)]">$${spent.toFixed(2)}</td>
-                  <td>$${avg.toFixed(2)}</td>
-                  <td class="text-xs text-[var(--muted)]">${c.status || 'Active'}</td>
-                  <td>${tier}</td>
-                </tr>
-              `;
-            }).join('');
-          }
-          const avgSpend = list.reduce((s, c) => s + Number(c.total_spent || 0), 0) / list.length;
-          const cards = document.querySelectorAll('.grid .card .text-\\[26px\\]');
-          if (cards[0]) cards[0].textContent = String(list.length);
-          if (cards[2]) cards[2].textContent = `$${avgSpend.toFixed(2)}`;
+    }
+
+    function renderCustomerReport(data) {
+      lastCustomerData = data;
+      const k = data.kpis || {};
+      const totalCust = Number(k.totalCustomers || 0);
+      const repeatCust = Number(k.repeatCustomers || 0);
+      const repeatPct = totalCust > 0 ? ((repeatCust / totalCust) * 100).toFixed(1) : '0.0';
+      document.getElementById('cr-kpi-total').textContent = String(totalCust);
+      document.getElementById('cr-kpi-active').textContent = `${k.activeCustomers || 0} active accounts`;
+      document.getElementById('cr-kpi-repeat').textContent = `${repeatPct}%`;
+      document.getElementById('cr-kpi-repeat-sub').textContent = `${repeatCust} repeat customers`;
+      document.getElementById('cr-kpi-avg').textContent = fmtMoney(k.avgSpendPerCustomer || 0);
+      document.getElementById('cr-kpi-spend').textContent = fmtMoney(k.totalSpend || 0);
+
+      const growth = Array.isArray(data.growth) ? data.growth : [];
+      if (growthChart) {
+        growthChart.data.labels = growth.map(g => g.label || g.month);
+        growthChart.data.datasets[0].data = growth.map(g => Number(g.new_customers || 0));
+        growthChart.update();
+      }
+
+      const tiers = Array.isArray(data.tiers) ? data.tiers : [];
+      const colors = ['#22B573', '#3B82F6', '#F59E0B', '#8B5CF6'];
+      const tierTotal = tiers.reduce((s, t) => s + Number(t.count || 0), 0);
+      if (tierChart) {
+        tierChart.data.labels = tiers.map(t => t.tier || 'Regular');
+        tierChart.data.datasets[0].data = tiers.map(t => Number(t.count || 0));
+        tierChart.update();
+      }
+      const legendEl = document.getElementById('cr-tier-legend');
+      if (legendEl) {
+        legendEl.innerHTML = tiers.length
+          ? tiers.map((t, i) => {
+              const pct = tierTotal > 0 ? Math.round((Number(t.count || 0) / tierTotal) * 100) : 0;
+              return `<span style="color:${colors[i % colors.length]}" class="font-semibold">● ${escapeHTML(t.tier || 'Regular')} (${pct}%)</span>`;
+            }).join('')
+          : '<span class="text-[var(--muted)]">No tier data</span>';
+      }
+
+      const tbody = document.getElementById('cust-report-tbody');
+      const customers = Array.isArray(data.customers) ? data.customers : [];
+      if (tbody) {
+        if (customers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-sm text-[var(--muted)] py-6">No customer records found.</td></tr>';
+        } else {
+          tbody.innerHTML = customers.map(c => {
+            const tierStr = c.tier || 'Regular';
+            const tierBadge = tierStr.toLowerCase().includes('vip') ? 'badge-success' : tierStr.toLowerCase().includes('gold') ? 'badge-info' : 'badge-gray';
+            const lastOrder = c.last_order_date ? new Date(c.last_order_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+            return `
+              <tr>
+                <td class="font-semibold text-[var(--text)]">${escapeHTML(c.name)}</td>
+                <td>${escapeHTML(c.email || c.phone || '—')}</td>
+                <td class="font-bold">${Number(c.orders_count || 0)} Orders</td>
+                <td class="font-bold text-[var(--primary)]">${fmtMoney(c.total_spent || 0)}</td>
+                <td>${fmtMoney(c.avg_order_value || 0)}</td>
+                <td class="text-xs text-[var(--muted)]">${lastOrder}</td>
+                <td><span class="badge ${tierBadge}">${escapeHTML(tierStr)}</span></td>
+              </tr>
+            `;
+          }).join('');
         }
-      } catch (e) {}
+      }
+    }
+
+    function exportCustomerCsv() {
+      const rows = [['Customer', 'Email', 'Orders', 'Total Spent', 'Avg Order', 'Tier']];
+      (lastCustomerData?.customers || []).forEach(c => {
+        rows.push([c.name, c.email || '', Number(c.orders_count || 0), Number(c.total_spent || 0).toFixed(2), Number(c.avg_order_value || 0).toFixed(2), c.tier || 'Regular']);
+      });
+      if (rows.length === 1) {
+        Toast.warning('No customer rows available to export.', 'Export CSV');
+        return;
+      }
+      downloadCSV(`customer-report-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+      Toast.success('Customer report exported to CSV.', 'Export Complete');
+    }
+
+    window.addEventListener('invenza:currency-changed', () => {
+      if (lastCustomerData) renderCustomerReport(lastCustomerData);
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      initCustomerCharts();
+      if (!window.InvenzaAPI) {
+        Toast.error('The report data service is unavailable.', 'Report Failed');
+        return;
+      }
+      try {
+        await InvenzaAPI.getSettings().catch(() => null);
+        const res = await InvenzaAPI.getCustomersReport();
+        if (!res || !res.success || !res.data) {
+          throw new Error(res?.error || 'Invalid customer report response');
+        }
+        renderCustomerReport(res.data);
+      } catch (err) {
+        console.error('Failed to load customer report:', err);
+        Toast.error(err.message || 'Unable to load customer report.', 'Report Failed');
+      }
     });
   </script>
   <script src="../assets/js/chart.min.js"></script>
